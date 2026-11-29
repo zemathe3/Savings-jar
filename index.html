@@ -151,32 +151,117 @@ input[type="text"], input[type="date"] { border: 1.5px solid var(--line); border
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .hint { font-size: 0.85rem; color: var(--muted); line-height: 1.45; }
 button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* ---- v4: sidebar, side jars, coins, black hole ---- */
+:root { --coin: #f2c14e; --coin-edge: #b8860b; --coin-ink: #6b4a00; --hole-core: #000000; --hole-mid: #170b2e; --hole-rim: #5b2a9e; --hole-glow: #ff9a3c; }
+header.top { justify-content: flex-start; gap: 12px; }
+header.top .brand { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kind { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); font-weight: 600; display: block; }
+.jar { width: 80px; height: 110px; overflow: visible; }
+.jar.pulse { animation: pulse 0.45s ease-out; }
+@keyframes pulse { 0% { transform: scale(1); } 40% { transform: scale(1.08) rotate(-2deg); } 100% { transform: scale(1); } }
+#blackhole .spin { transform-origin: 32px 84px; animation: spin 6s linear infinite; }
+#blackhole .spin2 { transform-origin: 32px 84px; animation: spin 3.5s linear infinite reverse; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.left.neg { color: var(--expense); font-weight: 600; }
+
+.coin {
+  position: fixed; left: 0; top: 0; width: 26px; height: 26px; border-radius: 50%; z-index: 40; pointer-events: none;
+  background: radial-gradient(circle at 35% 30%, #fff6c9 0%, var(--coin) 45%, var(--coin-edge) 100%);
+  border: 2px solid var(--coin-edge); color: var(--coin-ink); font: 800 13px var(--display);
+  display: grid; place-items: center; box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+}
+
+/* switch card on side jars */
+.link-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 14px 16px; display: flex; align-items: center; gap: 14px; }
+.link-card .txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.link-card .txt b { font-weight: 600; }
+.link-card .txt span { font-size: 0.85rem; color: var(--muted); line-height: 1.35; }
+.switch { position: relative; width: 54px; height: 32px; flex: 0 0 auto; }
+.switch input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; z-index: 1; }
+.switch .track { position: absolute; inset: 0; border-radius: 99px; background: var(--line); transition: background 0.2s; }
+.switch .knob { position: absolute; top: 3px; left: 3px; width: 26px; height: 26px; border-radius: 50%; background: var(--surface); box-shadow: 0 1px 3px rgba(0,0,0,0.3); transition: transform 0.2s; }
+.switch input:checked ~ .track { background: var(--accent); }
+.switch input:checked ~ .knob { transform: translateX(22px); }
+.switch input:focus-visible ~ .track { outline: 2px solid var(--accent); outline-offset: 2px; }
+.jar-tools { display: flex; justify-content: flex-end; }
+
+/* sidebar */
+.drawer-scrim { position: fixed; inset: 0; background: var(--scrim); z-index: 30; }
+.drawer {
+  position: fixed; top: 0; bottom: 0; left: 0; z-index: 31; width: min(84vw, 320px); background: var(--surface);
+  border-right: 1px solid var(--line); display: flex; flex-direction: column; gap: 6px; overflow-y: auto;
+  padding: calc(16px + env(safe-area-inset-top, 0px)) 14px calc(16px + env(safe-area-inset-bottom, 0px)) max(14px, env(safe-area-inset-left, 0px));
+  animation: slidein 0.22s ease-out;
+}
+@keyframes slidein { from { transform: translateX(-100%); } to { transform: none; } }
+.drawer h4 { font-family: var(--display); font-size: 1.3rem; margin: 4px 6px 8px; }
+.drawer .sec { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); font-weight: 600; margin: 12px 6px 4px; }
+.jar-link { display: flex; flex-direction: column; gap: 6px; width: 100%; text-align: left; border: 1px solid transparent; background: none; color: var(--ink); padding: 12px; border-radius: 14px; cursor: pointer; font: inherit; }
+.jar-link[aria-current="true"] { background: var(--accent-soft); border-color: var(--accent-soft); }
+.jar-link .top-line { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; }
+.jar-link .nm { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.jar-link .bl { font-size: 0.9rem; font-weight: 600; }
+.jar-link .bl.neg { color: var(--expense); }
+.jar-link .mini { height: 5px; border-radius: 99px; background: var(--line); overflow: hidden; }
+.jar-link .mini i { display: block; height: 100%; background: var(--accent); }
+.drawer .plain { display: flex; align-items: center; gap: 10px; width: 100%; border: 0; background: none; color: var(--ink); font: 500 1rem var(--body); padding: 12px; border-radius: 14px; cursor: pointer; text-align: left; }
+.drawer .plain.add { color: var(--accent); font-weight: 600; }
+.drawer .plain svg { width: 20px; height: 20px; flex: 0 0 auto; }
+.drawer hr { border: 0; border-top: 1px solid var(--line); margin: 8px 0; width: 100%; }
+.drawer .ver { margin-top: auto; padding: 12px 6px 0; font-size: 0.8rem; color: var(--muted); }
+.confirm { display: flex; flex-direction: column; gap: 10px; padding: 12px; border: 1px solid var(--expense); border-radius: 14px; }
+.confirm p { margin: 0; font-size: 0.9rem; line-height: 1.4; }
+.confirm .chips { justify-content: flex-end; }
+.row.link .dot { background: var(--line); color: var(--muted); }
+@media (prefers-reduced-motion: reduce) { .drawer { animation: none; } #blackhole .spin, #blackhole .spin2 { animation: none; } .jar.pulse { animation: none; } }
 </style>
 </head>
 <body>
 
 <div class="app">
   <header class="top">
-    <div class="brand">Savings Jar</div>
-    <button class="icon-btn" id="open-settings" aria-label="Settings">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+    <button class="icon-btn" id="open-menu" aria-label="Open menu">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
     </button>
+    <div class="brand"><span class="kind" id="jar-kind">Main jar</span><span id="jar-title">Savings Jar</span></div>
   </header>
 
   <section class="hero">
-    <div class="label">Total saved</div>
+    <div class="label" id="bal-label">Total saved</div>
     <div class="balance num" id="balance">$0.00</div>
     <div class="sub num" id="sub">$0 in · $0 out</div>
   </section>
 
   <section class="goal-card" aria-label="Goal progress">
-    <div class="jar" aria-hidden="true">
-      <svg viewBox="0 0 64 88">
-        <defs><clipPath id="jarclip"><path d="M10 22 Q6 26 6 34 V76 Q6 84 14 84 H50 Q58 84 58 76 V34 Q58 26 54 22 Z"/></clipPath></defs>
+    <div class="jar" id="jar" aria-hidden="true">
+      <svg viewBox="0 0 64 88" overflow="visible">
+        <defs>
+          <clipPath id="jarclip"><path d="M10 22 Q6 26 6 34 V76 Q6 84 14 84 H50 Q58 84 58 76 V34 Q58 26 54 22 Z"/></clipPath>
+          <radialGradient id="holegrad" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="var(--hole-core)"/>
+            <stop offset="40%" stop-color="var(--hole-core)"/>
+            <stop offset="65%" stop-color="var(--hole-mid)"/>
+            <stop offset="85%" stop-color="var(--hole-rim)" stop-opacity="0.8"/>
+            <stop offset="100%" stop-color="var(--hole-rim)" stop-opacity="0"/>
+          </radialGradient>
+        </defs>
         <rect x="16" y="4" width="32" height="12" rx="3" fill="var(--line)"/>
         <g clip-path="url(#jarclip)">
           <rect x="0" y="0" width="64" height="88" fill="var(--accent-soft)"/>
           <rect id="jarfill" x="0" y="84" width="64" height="88" fill="var(--accent)"/>
+          <g id="blackhole" visibility="hidden">
+            <ellipse cx="32" cy="84" rx="44" ry="30" fill="url(#holegrad)"/>
+            <g class="spin">
+              <path d="M32 84 C 40 70, 56 72, 60 82" fill="none" stroke="var(--hole-glow)" stroke-width="1.6" stroke-linecap="round" opacity="0.9"/>
+              <path d="M32 84 C 24 98, 8 96, 4 86" fill="none" stroke="var(--hole-glow)" stroke-width="1.6" stroke-linecap="round" opacity="0.9"/>
+            </g>
+            <g class="spin2">
+              <path d="M32 84 C 22 72, 10 76, 8 80" fill="none" stroke="var(--hole-rim)" stroke-width="1.4" stroke-linecap="round"/>
+              <path d="M32 84 C 42 96, 54 92, 56 88" fill="none" stroke="var(--hole-rim)" stroke-width="1.4" stroke-linecap="round"/>
+            </g>
+            <ellipse cx="32" cy="84" rx="9" ry="7" fill="var(--hole-core)"/>
+          </g>
         </g>
         <path d="M10 22 Q6 26 6 34 V76 Q6 84 14 84 H50 Q58 84 58 76 V34 Q58 26 54 22 Z" fill="none" stroke="var(--muted)" stroke-width="2"/>
         <rect x="12" y="16" width="40" height="6" rx="2" fill="none" stroke="var(--muted)" stroke-width="2"/>
@@ -190,14 +275,25 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
     </div>
   </section>
 
+  <section class="link-card" id="link-card" hidden>
+    <div class="txt">
+      <b>Take money from main jar</b>
+      <span id="link-help">Money you add here is moved out of your main jar.</span>
+    </div>
+    <label class="switch" aria-label="Take money from main jar">
+      <input type="checkbox" role="switch" id="from-main" checked>
+      <span class="track"></span><span class="knob"></span>
+    </label>
+  </section>
+
   <section class="actions">
     <button class="big in" id="add-in">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
-      Add income
+      <span id="add-in-label">Add income</span>
     </button>
     <button class="big out" id="add-out">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 12h14"/></svg>
-      Add expense
+      <span id="add-out-label">Add expense</span>
     </button>
   </section>
 
@@ -206,8 +302,27 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
     <div id="rows-wrap"></div>
   </section>
 
+  <div class="jar-tools" id="jar-tools" hidden><button type="button" class="pill" id="edit-jar">Edit this jar</button></div>
+
   <div class="status" id="status">Saved on this phone.</div>
 </div>
+
+<div class="drawer-scrim" id="drawer-scrim" hidden></div>
+<nav class="drawer" id="drawer" hidden aria-label="Menu">
+  <h4>Savings Jar</h4>
+  <div class="sec">Jars</div>
+  <div id="jar-list"></div>
+  <button type="button" class="plain add" id="new-jar">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+    New side jar
+  </button>
+  <hr>
+  <button type="button" class="plain" id="open-settings">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>
+    Settings
+  </button>
+  <div class="ver">Version <span id="app-version">4</span> · Saved on this phone</div>
+</nav>
 
 <div class="scrim" id="scrim" hidden></div>
 
@@ -215,8 +330,8 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
   <div class="grab"></div>
   <h3 id="entry-title">Add income</h3>
   <div class="seg" role="group" aria-label="Type">
-    <button type="button" class="in" id="seg-in" aria-pressed="true">Money I made</button>
-    <button type="button" class="out" id="seg-out" aria-pressed="false">Money I spent</button>
+    <button type="button" class="in" id="seg-in" aria-pressed="true">Money in</button>
+    <button type="button" class="out" id="seg-out" aria-pressed="false">Money out</button>
   </div>
   <div class="field">
     <label for="amount">Amount</label>
@@ -230,6 +345,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
     <label for="date">Date</label>
     <input type="date" id="date">
   </div>
+  <p class="hint" id="entry-hint" hidden></p>
   <div class="err" id="entry-err"></div>
   <button type="submit" class="primary in" id="entry-save">Save income</button>
   <button type="button" class="ghost" data-close>Cancel</button>
@@ -246,7 +362,14 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
     </div>
   </div>
   <div class="field">
-    <label for="goal">Savings goal</label>
+    <label>Coin sound</label>
+    <div class="seg" role="group" aria-label="Coin sound">
+      <button type="button" class="in" id="snd-on" aria-pressed="true">On</button>
+      <button type="button" class="in" id="snd-off" aria-pressed="false">Off</button>
+    </div>
+  </div>
+  <div class="field">
+    <label for="goal">Main jar goal</label>
     <div class="money"><span class="cur-sym">$</span><input id="goal" inputmode="decimal" autocomplete="off" class="num"></div>
   </div>
   <div class="chips">
@@ -256,19 +379,43 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
     <button type="button" class="pill" data-goal="100000"><span class="cur-sym">$</span>100,000</button>
   </div>
   <div class="err" id="goal-err"></div>
-  <button type="submit" class="primary">Save goal</button>
-  <p class="hint">Version <span id="app-version">3</span>. Your entries are saved on this phone only. Tip: in Safari, tap Share, then "Add to Home Screen" to open Savings Jar like an app.</p>
+  <button type="submit" class="primary">Save</button>
+  <p class="hint">Your entries are saved on this phone only. If you don't hear the coin sound, check that your phone isn't on silent.</p>
   <button type="button" class="ghost" data-close>Close</button>
+</form>
+
+<form class="sheet" id="jar-sheet" hidden novalidate>
+  <div class="grab"></div>
+  <h3 id="jar-sheet-title">New side jar</h3>
+  <div class="field">
+    <label for="jar-name">Name</label>
+    <input type="text" id="jar-name" maxlength="30" placeholder="Vacation, new phone, car…" autocomplete="off">
+  </div>
+  <div class="field">
+    <label for="jar-goal">Goal</label>
+    <div class="money"><span class="cur-sym">$</span><input id="jar-goal" inputmode="decimal" autocomplete="off" placeholder="2,000" class="num"></div>
+  </div>
+  <div class="err" id="jar-err"></div>
+  <button type="submit" class="primary in" id="jar-save">Create jar</button>
+  <button type="button" class="pill danger" id="jar-delete" hidden>Delete this jar</button>
+  <div class="confirm" id="jar-confirm" hidden>
+    <p id="jar-confirm-text">Delete this jar and its history?</p>
+    <div class="chips">
+      <button type="button" class="pill" id="jar-confirm-no">Keep it</button>
+      <button type="button" class="pill danger" id="jar-confirm-yes">Delete jar</button>
+    </div>
+  </div>
+  <button type="button" class="ghost" data-close>Cancel</button>
 </form>
 
 <script>
 (function () {
   const LS = "savings-jar-v1";
-  const APP_VERSION = "3";
+  const APP_VERSION = "4";
   const DEFAULT_GOAL = 5000000; // cents
-  const state = { goal: DEFAULT_GOAL, entries: [], currency: "USD", mode: "local", openRow: null };
+  const state = { goal: DEFAULT_GOAL, entries: [], jars: [], currency: "USD", sound: true, current: "main", openRow: null };
   const SYM = { USD: "$", ILS: "₪" };
-  let db = null, base = null;
+  const MAX = 100000000000;
 
   const $ = (id) => document.getElementById(id);
   const fmt = (c, dec) => {
@@ -281,8 +428,10 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
   };
   const today = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); };
   const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  const reduceMotion = () => window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const validEntry = (e) => e && typeof e.amount === "number" && e.amount > 0;
 
-  // ---- local cache ----
+  // ---- storage ----
   function loadLocal() {
     try {
       const raw = localStorage.getItem(LS);
@@ -290,11 +439,33 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
       const d = JSON.parse(raw);
       if (typeof d.goal === "number" && d.goal > 0) state.goal = d.goal;
       if (d.currency === "USD" || d.currency === "ILS") state.currency = d.currency;
-      if (Array.isArray(d.entries)) state.entries = d.entries.filter(e => e && typeof e.amount === "number");
+      if (typeof d.sound === "boolean") state.sound = d.sound;
+      if (Array.isArray(d.entries)) state.entries = d.entries.filter(validEntry);
+      if (Array.isArray(d.jars)) state.jars = d.jars.filter(j => j && j.id && typeof j.name === "string").map(j => ({
+        id: String(j.id), name: j.name.slice(0, 30), goal: (typeof j.goal === "number" && j.goal > 0) ? j.goal : 100000,
+        fromMain: j.fromMain !== false, entries: Array.isArray(j.entries) ? j.entries.filter(validEntry) : []
+      }));
     } catch (e) {}
+    try { const c = sessionStorage.getItem("savings-jar-current"); if (c) state.current = c; } catch (e) {}
+    if (state.current !== "main" && !state.jars.some(j => j.id === state.current)) state.current = "main";
   }
   function saveLocal() {
-    try { localStorage.setItem(LS, JSON.stringify({ goal: state.goal, currency: state.currency, entries: state.entries })); } catch (e) {}
+    try { localStorage.setItem(LS, JSON.stringify({ goal: state.goal, currency: state.currency, sound: state.sound, entries: state.entries, jars: state.jars })); } catch (e) {}
+  }
+
+  // ---- derived data ----
+  const curJar = () => state.current === "main" ? null : state.jars.find(j => j.id === state.current) || null;
+  function mainRows() {
+    const rows = state.entries.map(e => ({ ...e }));
+    for (const j of state.jars) for (const e of j.entries) {
+      if (e.type === "in" && e.fromMain) rows.push({ id: "mv-" + e.id, type: "out", amount: e.amount, note: "Moved to " + j.name, date: e.date, at: e.at, link: j.id });
+    }
+    return rows;
+  }
+  function totals(rows) {
+    let inc = 0, out = 0;
+    for (const e of rows) { if (e.type === "out") out += e.amount; else inc += e.amount; }
+    return { inc, out, bal: inc - out };
   }
 
   // ---- render ----
@@ -302,30 +473,60 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
     document.querySelectorAll(".cur-sym").forEach(el => { el.textContent = SYM[state.currency]; });
     $("cur-usd").setAttribute("aria-pressed", String(state.currency === "USD"));
     $("cur-ils").setAttribute("aria-pressed", String(state.currency === "ILS"));
-    let inc = 0, out = 0;
-    for (const e of state.entries) { if (e.type === "out") out += e.amount; else inc += e.amount; }
-    const bal = inc - out;
+    $("snd-on").setAttribute("aria-pressed", String(state.sound));
+    $("snd-off").setAttribute("aria-pressed", String(!state.sound));
+
+    const jar = curJar();
+    const rows = jar ? jar.entries : mainRows();
+    const goal = jar ? jar.goal : state.goal;
+    const { inc, out, bal } = totals(rows);
+
+    $("jar-kind").textContent = jar ? "Side jar" : "Main jar";
+    $("jar-title").textContent = jar ? jar.name : "Savings Jar";
+    $("bal-label").textContent = jar ? "In this jar" : "Total saved";
+    $("add-in-label").textContent = jar ? "Add money" : "Add income";
+    $("add-out-label").textContent = jar ? "Spend from jar" : "Add expense";
+    $("link-card").hidden = !jar;
+    $("jar-tools").hidden = !jar;
+    if (jar) {
+      $("from-main").checked = jar.fromMain;
+      $("link-help").textContent = jar.fromMain
+        ? "On: money you add here is moved out of your main jar."
+        : "Off: money you add here is new money and your main jar stays the same.";
+    }
+
     $("balance").textContent = fmt(bal, true);
     $("balance").classList.toggle("neg", bal < 0);
     $("sub").textContent = fmt(inc) + " in · " + fmt(out) + " out";
     const saved = Math.max(0, bal);
-    const frac = state.goal > 0 ? Math.min(1, saved / state.goal) : 0;
-    const pct = state.goal > 0 ? (saved / state.goal) * 100 : 0;
+    const frac = goal > 0 ? Math.min(1, saved / goal) : 0;
+    const pct = goal > 0 ? (saved / goal) * 100 : 0;
     $("pct").textContent = (pct > 0 && pct < 1 ? pct.toFixed(1) : Math.floor(pct)) + "%";
     $("saved-of").textContent = fmt(saved);
-    $("goal-amt").textContent = fmt(state.goal);
+    $("goal-amt").textContent = fmt(goal);
     $("bar").style.width = (frac * 100) + "%";
     $("jarfill").setAttribute("y", String(84 - frac * 62));
-    $("left").textContent = saved >= state.goal ? "Goal reached. Nice work!" : fmt(state.goal - saved) + " to go";
+    $("blackhole").setAttribute("visibility", bal < 0 ? "visible" : "hidden");
+    const left = $("left");
+    left.classList.toggle("neg", bal < 0);
+    left.textContent = bal < 0 ? "You're " + fmt(-bal, true) + " in the minus"
+      : saved >= goal ? "Goal reached. Nice work!" : fmt(goal - saved) + " to go";
 
-    const list = state.entries.slice().sort((a, b) => (b.date || "").localeCompare(a.date || "") || (b.at || 0) - (a.at || 0));
+    renderRows(rows, jar);
+    renderDrawer();
+  }
+
+  function renderRows(rows, jar) {
+    const list = rows.slice().sort((a, b) => (b.date || "").localeCompare(a.date || "") || (b.at || 0) - (a.at || 0));
     $("count").textContent = list.length ? list.length + (list.length === 1 ? " entry" : " entries") : "";
     const wrap = $("rows-wrap");
     wrap.replaceChildren();
     if (!list.length) {
       const d = document.createElement("div");
       d.className = "empty";
-      d.textContent = "Nothing here yet. Tap Add income when you get paid and Add expense when you spend, and your total updates right away.";
+      d.textContent = jar
+        ? "This jar is empty. Tap Add money to put something in it."
+        : "Nothing here yet. Tap Add income when you get paid and Add expense when you spend, and your total updates right away.";
       wrap.appendChild(d);
       return;
     }
@@ -334,19 +535,21 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
     for (const e of list) {
       const li = document.createElement("li");
       const b = document.createElement("button");
-      b.className = "row"; b.type = "button";
+      b.className = "row" + (e.link ? " link" : ""); b.type = "button";
       const isOut = e.type === "out";
-      const dot = document.createElement("span"); dot.className = "dot " + (isOut ? "out" : "in"); dot.textContent = isOut ? "−" : "+";
+      const dot = document.createElement("span"); dot.className = "dot " + (isOut ? "out" : "in"); dot.textContent = e.link ? "→" : (isOut ? "−" : "+");
       const what = document.createElement("span"); what.className = "what";
-      const t = document.createElement("span"); t.textContent = e.note || (isOut ? "Expense" : "Income");
-      const w = document.createElement("span"); w.className = "when"; w.textContent = prettyDate(e.date);
+      const t = document.createElement("span"); t.textContent = e.note || (isOut ? (jar ? "Spent" : "Expense") : (jar ? "Added" : "Income"));
+      const w = document.createElement("span"); w.className = "when";
+      w.textContent = prettyDate(e.date) + (jar && e.type === "in" ? (e.fromMain ? " · from main jar" : " · new money") : "");
       what.append(t, w);
       const amt = document.createElement("span"); amt.className = "amt num " + (isOut ? "out" : "in");
       amt.textContent = (isOut ? "−" : "+") + fmt(e.amount, true);
       b.append(dot, what, amt);
-      b.addEventListener("click", () => { state.openRow = state.openRow === e.id ? null : e.id; render(); });
+      if (e.link) b.addEventListener("click", () => goTo(e.link));
+      else b.addEventListener("click", () => { state.openRow = state.openRow === e.id ? null : e.id; render(); });
       li.appendChild(b);
-      if (state.openRow === e.id) {
+      if (!e.link && state.openRow === e.id) {
         const ra = document.createElement("div"); ra.className = "row-actions";
         const cancel = document.createElement("button"); cancel.type = "button"; cancel.className = "pill"; cancel.textContent = "Keep";
         cancel.addEventListener("click", () => { state.openRow = null; render(); });
@@ -359,6 +562,29 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
     }
     wrap.appendChild(ul);
   }
+
+  function renderDrawer() {
+    const list = $("jar-list");
+    list.replaceChildren();
+    const items = [{ id: "main", name: "Main jar", goal: state.goal, bal: totals(mainRows()).bal }]
+      .concat(state.jars.map(j => ({ id: j.id, name: j.name, goal: j.goal, bal: totals(j.entries).bal })));
+    for (const it of items) {
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "jar-link";
+      b.setAttribute("aria-current", String(state.current === it.id));
+      const top = document.createElement("span"); top.className = "top-line";
+      const nm = document.createElement("span"); nm.className = "nm"; nm.textContent = it.name;
+      const bl = document.createElement("span"); bl.className = "bl num" + (it.bal < 0 ? " neg" : ""); bl.textContent = fmt(it.bal);
+      top.append(nm, bl);
+      const mini = document.createElement("span"); mini.className = "mini";
+      const i = document.createElement("i"); i.style.width = Math.min(100, Math.max(0, it.bal) / it.goal * 100) + "%";
+      mini.appendChild(i);
+      b.append(top, mini);
+      b.addEventListener("click", () => { goTo(it.id); closeDrawer(); });
+      list.appendChild(b);
+    }
+  }
+
   function prettyDate(s) {
     if (!s) return "";
     const [y, m, d] = s.split("-").map(Number);
@@ -368,81 +594,204 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
   }
   function setStatus(t) { $("status").textContent = t; }
 
-  // ---- writes ----
-  async function addEntry(e) {
-    state.entries.push(e);
-    saveLocal(); render();
-    if (base) {
-      try { const { pending, ...body } = e; await base.collection("entries").doc(e.id).set(body); }
-      catch (err) { markPending(e.id); setStatus("Saved on this phone. It will sync when you're back online."); }
-    } else markPending(e.id);
-  }
-  function markPending(id) { const x = state.entries.find(e => e.id === id); if (x) { x.pending = true; saveLocal(); } }
-  async function removeEntry(id) {
-    state.entries = state.entries.filter(e => e.id !== id);
-    state.openRow = null; saveLocal(); render();
-    if (base) { try { await base.collection("entries").doc(id).delete(); } catch (err) { setStatus("Couldn't delete online. Try again in a moment."); } }
-  }
-  let goalWriting = Promise.resolve();
-  function setGoal(c) {
-    state.goal = c; saveLocal(); render();
-    if (base) goalWriting = goalWriting.then(() => base.set({ goal: c })).catch(() => setStatus("Goal saved on this phone only for now."));
+  function goTo(id) {
+    state.current = (id === "main" || state.jars.some(j => j.id === id)) ? id : "main";
+    state.openRow = null;
+    try { sessionStorage.setItem("savings-jar-current", state.current); } catch (e) {}
+    render();
+    window.scrollTo(0, 0);
   }
 
-  // ---- sheets ----
+  // ---- writes ----
+  function addEntry(e) {
+    const jar = curJar();
+    if (jar) { e.fromMain = e.type === "in" ? jar.fromMain : false; jar.entries.push(e); }
+    else state.entries.push(e);
+    saveLocal(); render();
+  }
+  function removeEntry(id) {
+    const jar = curJar();
+    if (jar) jar.entries = jar.entries.filter(e => e.id !== id);
+    else state.entries = state.entries.filter(e => e.id !== id);
+    state.openRow = null; saveLocal(); render();
+  }
+
+  // ---- sound ----
+  let actx = null;
+  function audio() {
+    if (!state.sound) return null;
+    try {
+      if (!actx) { const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null; actx = new AC(); }
+      if (actx.state === "suspended") actx.resume();
+      return actx;
+    } catch (e) { return null; }
+  }
+  function tone(ctx, at, freq, dur, type, vol) {
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = type; o.frequency.setValueAtTime(freq, at);
+    g.gain.setValueAtTime(0.0001, at);
+    g.gain.exponentialRampToValueAtTime(vol, at + 0.005);
+    g.gain.exponentialRampToValueAtTime(0.0001, at + dur);
+    o.connect(g).connect(ctx.destination);
+    o.start(at); o.stop(at + dur + 0.02);
+  }
+  function clink(ctx, at) {
+    const f = 2100 + Math.random() * 500;
+    tone(ctx, at, f, 0.12, "triangle", 0.18);
+    tone(ctx, at, f * 1.5, 0.08, "sine", 0.08);
+  }
+  function chaChing(ctx, at) {
+    tone(ctx, at, 1318.5, 0.18, "triangle", 0.22);
+    tone(ctx, at + 0.11, 1760, 0.45, "triangle", 0.22);
+    tone(ctx, at + 0.11, 2637, 0.35, "sine", 0.07);
+  }
+
+  // ---- coins ----
+  function dropCoins(amountCents) {
+    const ctx = audio();
+    const n = Math.max(3, Math.min(8, Math.round(Math.log10(Math.max(100, amountCents / 100)) * 2)));
+    const jarEl = $("jar");
+    const r = jarEl.getBoundingClientRect();
+    const landing = [];
+    if (reduceMotion() || !r.width || !jarEl.animate) {
+      if (ctx) chaChing(ctx, ctx.currentTime + 0.02);
+      return;
+    }
+    const cx = r.left + r.width / 2, targetY = r.top + r.height * 0.62;
+    for (let i = 0; i < n; i++) {
+      const c = document.createElement("div");
+      c.className = "coin"; c.textContent = SYM[state.currency];
+      document.body.appendChild(c);
+      const x = cx - 13 + (Math.random() * 30 - 15);
+      const startY = Math.min(-40, r.top - 260) ;
+      const delay = i * 130, dur = 650 + Math.random() * 150;
+      const spinA = Math.random() * 60 - 30, spinB = spinA + (Math.random() > 0.5 ? 340 : -340);
+      c.animate([
+        { transform: `translate(${x}px, ${startY}px) rotate(${spinA}deg) scaleX(1)`, opacity: 1 },
+        { transform: `translate(${x}px, ${targetY - 13 - 40}px) rotate(${spinB}deg) scaleX(0.6)`, opacity: 1, offset: 0.82 },
+        { transform: `translate(${x}px, ${targetY - 13}px) rotate(${spinB}deg) scale(0.5)`, opacity: 0 }
+      ], { duration: dur, delay, easing: "cubic-bezier(.55,0,.85,.45)", fill: "both" }).onfinish = () => c.remove();
+      landing.push(delay + dur * 0.82);
+    }
+    if (ctx) {
+      const t0 = ctx.currentTime;
+      landing.forEach(ms => clink(ctx, t0 + ms / 1000));
+      chaChing(ctx, t0 + Math.max(...landing) / 1000 + 0.12);
+    }
+    const last = Math.max(...landing);
+    setTimeout(() => { jarEl.classList.remove("pulse"); void jarEl.offsetWidth; jarEl.classList.add("pulse"); }, last);
+  }
+
+  // ---- sheets & drawer ----
   let entryType = "in";
   function setType(t) {
     entryType = t;
+    const jar = curJar();
     $("seg-in").setAttribute("aria-pressed", String(t === "in"));
     $("seg-out").setAttribute("aria-pressed", String(t === "out"));
-    $("entry-title").textContent = t === "in" ? "Add income" : "Add expense";
-    const s = $("entry-save"); s.textContent = t === "in" ? "Save income" : "Save expense";
+    $("entry-title").textContent = jar ? (t === "in" ? "Add to " + jar.name : "Spend from " + jar.name) : (t === "in" ? "Add income" : "Add expense");
+    const s = $("entry-save"); s.textContent = t === "in" ? (jar ? "Add money" : "Save income") : (jar ? "Save spending" : "Save expense");
     s.className = "primary " + t;
+    const hint = $("entry-hint");
+    hint.hidden = !(jar && t === "in");
+    if (jar) hint.textContent = jar.fromMain ? "This will be taken out of your main jar." : "This counts as new money. Your main jar stays the same.";
   }
-  function openSheet(id) { $("scrim").hidden = false; $(id).hidden = false; }
-  function closeSheets() { $("scrim").hidden = true; $("entry-sheet").hidden = true; $("settings-sheet").hidden = true; }
+  function openSheet(id) { closeDrawer(); $("scrim").hidden = false; $(id).hidden = false; }
+  function closeSheets() { $("scrim").hidden = true; ["entry-sheet", "settings-sheet", "jar-sheet"].forEach(id => $(id).hidden = true); }
+  function openDrawer() { renderDrawer(); $("drawer-scrim").hidden = false; $("drawer").hidden = false; }
+  function closeDrawer() { $("drawer-scrim").hidden = true; $("drawer").hidden = true; }
   function openEntry(t) {
     setType(t); $("amount").value = ""; $("note").value = ""; $("date").value = today(); $("entry-err").textContent = "";
     openSheet("entry-sheet"); setTimeout(() => $("amount").focus(), 60);
   }
+  $("open-menu").addEventListener("click", openDrawer);
+  $("drawer-scrim").addEventListener("click", closeDrawer);
   $("add-in").addEventListener("click", () => openEntry("in"));
   $("add-out").addEventListener("click", () => openEntry("out"));
   $("seg-in").addEventListener("click", () => setType("in"));
   $("seg-out").addEventListener("click", () => setType("out"));
   $("scrim").addEventListener("click", closeSheets);
   document.querySelectorAll("[data-close]").forEach(b => b.addEventListener("click", closeSheets));
-  document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeSheets(); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") { closeSheets(); closeDrawer(); } });
 
   $("entry-sheet").addEventListener("submit", (ev) => {
     ev.preventDefault();
     const c = parseMoney($("amount").value);
     if (!(c > 0)) { $("entry-err").textContent = "Enter an amount above " + SYM[state.currency] + "0, like 25 or 1200.50."; return; }
-    if (c > 100000000000) { $("entry-err").textContent = "That amount is too large. Check the number and try again."; return; }
-    addEntry({ id: newId(), type: entryType, amount: c, note: $("note").value.trim().slice(0, 60), date: $("date").value || today(), at: Date.now() });
+    if (c > MAX) { $("entry-err").textContent = "That amount is too large. Check the number and try again."; return; }
+    const type = entryType;
+    if (type === "in") audio(); // unlock sound inside the tap
+    addEntry({ id: newId(), type, amount: c, note: $("note").value.trim().slice(0, 60), date: $("date").value || today(), at: Date.now() });
     closeSheets();
+    if (type === "in") requestAnimationFrame(() => dropCoins(c));
   });
 
+  $("from-main").addEventListener("change", (ev) => {
+    const jar = curJar(); if (!jar) return;
+    jar.fromMain = ev.target.checked; saveLocal(); render();
+  });
+
+  // settings
   $("open-settings").addEventListener("click", () => {
     $("goal").value = (state.goal / 100).toLocaleString("en-US", { maximumFractionDigits: 2 });
     $("goal-err").textContent = ""; openSheet("settings-sheet");
   });
-  document.querySelectorAll("[data-cur]").forEach(b => b.addEventListener("click", () => {
-    state.currency = b.dataset.cur; saveLocal(); render();
-  }));
-  document.querySelectorAll("[data-goal]").forEach(b => b.addEventListener("click", () => {
-    $("goal").value = Number(b.dataset.goal).toLocaleString("en-US");
-  }));
+  document.querySelectorAll("[data-cur]").forEach(b => b.addEventListener("click", () => { state.currency = b.dataset.cur; saveLocal(); render(); }));
+  $("snd-on").addEventListener("click", () => { state.sound = true; saveLocal(); render(); const ctx = audio(); if (ctx) chaChing(ctx, ctx.currentTime + 0.02); });
+  $("snd-off").addEventListener("click", () => { state.sound = false; saveLocal(); render(); });
+  document.querySelectorAll("[data-goal]").forEach(b => b.addEventListener("click", () => { $("goal").value = Number(b.dataset.goal).toLocaleString("en-US"); }));
   $("settings-sheet").addEventListener("submit", (ev) => {
     ev.preventDefault();
     const c = parseMoney($("goal").value);
-    if (!(c > 0)) { $("goal-err").textContent = "Enter a goal above " + SYM[state.currency] + "0, like 50000."; return; }
-    setGoal(c); closeSheets();
+    if (!(c > 0) || c > MAX) { $("goal-err").textContent = "Enter a goal above " + SYM[state.currency] + "0, like 50000."; return; }
+    state.goal = c; saveLocal(); render(); closeSheets();
+  });
+
+  // side jars
+  let editingJar = null;
+  function openJarSheet(jar) {
+    editingJar = jar;
+    $("jar-sheet-title").textContent = jar ? "Edit " + jar.name : "New side jar";
+    $("jar-save").textContent = jar ? "Save changes" : "Create jar";
+    $("jar-name").value = jar ? jar.name : "";
+    $("jar-goal").value = jar ? (jar.goal / 100).toLocaleString("en-US", { maximumFractionDigits: 2 }) : "";
+    $("jar-err").textContent = "";
+    $("jar-delete").hidden = !jar;
+    $("jar-confirm").hidden = true;
+    openSheet("jar-sheet");
+    if (!jar) setTimeout(() => $("jar-name").focus(), 60);
+  }
+  $("new-jar").addEventListener("click", () => openJarSheet(null));
+  $("edit-jar").addEventListener("click", () => { const j = curJar(); if (j) openJarSheet(j); });
+  $("jar-sheet").addEventListener("submit", (ev) => {
+    ev.preventDefault();
+    const name = $("jar-name").value.trim().slice(0, 30);
+    const goal = parseMoney($("jar-goal").value);
+    if (!name) { $("jar-err").textContent = "Give the jar a name, like Vacation."; return; }
+    if (!(goal > 0) || goal > MAX) { $("jar-err").textContent = "Enter a goal above " + SYM[state.currency] + "0, like 2000."; return; }
+    if (editingJar) { editingJar.name = name; editingJar.goal = goal; saveLocal(); closeSheets(); render(); }
+    else {
+      const j = { id: "j" + newId(), name, goal, fromMain: true, entries: [] };
+      state.jars.push(j); saveLocal(); closeSheets(); goTo(j.id);
+    }
+  });
+  $("jar-delete").addEventListener("click", () => {
+    if (!editingJar) return;
+    const moved = totals(editingJar.entries.filter(e => e.type === "in" && e.fromMain)).inc;
+    $("jar-confirm-text").textContent = "Delete " + editingJar.name + " and its history?" +
+      (moved > 0 ? " The " + fmt(moved, true) + " you moved from your main jar goes back to it." : "");
+    $("jar-confirm").hidden = false; $("jar-delete").hidden = true;
+  });
+  $("jar-confirm-no").addEventListener("click", () => { $("jar-confirm").hidden = true; $("jar-delete").hidden = false; });
+  $("jar-confirm-yes").addEventListener("click", () => {
+    if (!editingJar) return;
+    const id = editingJar.id;
+    state.jars = state.jars.filter(j => j.id !== id);
+    editingJar = null; saveLocal(); closeSheets(); goTo("main");
   });
 
   // ---- boot ----
   loadLocal(); render();
-
-  setStatus("Saved on this phone.");
 
   // Pick up new versions: the page can be cached, so ask for a tiny version file that never is.
   async function checkForUpdate() {
@@ -459,7 +808,6 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
   checkForUpdate();
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") checkForUpdate(); });
   try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
-
 })();
 </script>
 </body>
