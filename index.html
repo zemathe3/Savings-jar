@@ -160,6 +160,7 @@ header.top .brand { flex: 1; min-width: 0; overflow: hidden; text-overflow: elli
 .jar { width: 80px; height: 110px; overflow: visible; }
 .jar.pulse { animation: pulse 0.45s ease-out; }
 @keyframes pulse { 0% { transform: scale(1); } 40% { transform: scale(1.08) rotate(-2deg); } 100% { transform: scale(1); } }
+.fill-level { transition: transform 0.9s cubic-bezier(.3,.7,.4,1); }
 #blackhole .spin { transform-origin: 32px 84px; animation: spin 6s linear infinite; }
 #blackhole .spin2 { transform-origin: 32px 84px; animation: spin 3.5s linear infinite reverse; }
 @keyframes spin { to { transform: rotate(360deg); } }
@@ -214,7 +215,7 @@ header.top .brand { flex: 1; min-width: 0; overflow: hidden; text-overflow: elli
 .confirm p { margin: 0; font-size: 0.9rem; line-height: 1.4; }
 .confirm .chips { justify-content: flex-end; }
 .row.link .dot { background: var(--line); color: var(--muted); }
-@media (prefers-reduced-motion: reduce) { .drawer { animation: none; } #blackhole .spin, #blackhole .spin2 { animation: none; } .jar.pulse { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .drawer { animation: none; } #blackhole .spin, #blackhole .spin2 { animation: none; } .jar.pulse { animation: none; } .fill-level { transition: none; } }
 </style>
 </head>
 <body>
@@ -249,7 +250,9 @@ header.top .brand { flex: 1; min-width: 0; overflow: hidden; text-overflow: elli
         <rect x="16" y="4" width="32" height="12" rx="3" fill="var(--line)"/>
         <g clip-path="url(#jarclip)">
           <rect x="0" y="0" width="64" height="88" fill="var(--accent-soft)"/>
-          <rect id="jarfill" x="0" y="84" width="64" height="88" fill="var(--accent)"/>
+          <g id="jarfill" class="fill-level" style="transform: translateY(84px)">
+            <path d="M-8 0 Q 0 -3.5 8 0 T 24 0 T 40 0 T 56 0 T 72 0 V 90 H -8 Z" fill="var(--accent)"/>
+          </g>
           <g id="blackhole" visibility="hidden">
             <ellipse cx="32" cy="84" rx="44" ry="30" fill="url(#holegrad)"/>
             <g class="spin">
@@ -262,6 +265,9 @@ header.top .brand { flex: 1; min-width: 0; overflow: hidden; text-overflow: elli
             </g>
             <ellipse cx="32" cy="84" rx="9" ry="7" fill="var(--hole-core)"/>
           </g>
+        </g>
+        <g stroke="var(--muted)" stroke-width="1" opacity="0.7">
+          <line x1="6" y1="69" x2="12" y2="69"/><line x1="6" y1="54" x2="14" y2="54"/><line x1="6" y1="39" x2="12" y2="39"/>
         </g>
         <path d="M10 22 Q6 26 6 34 V76 Q6 84 14 84 H50 Q58 84 58 76 V34 Q58 26 54 22 Z" fill="none" stroke="var(--muted)" stroke-width="2"/>
         <rect x="12" y="16" width="40" height="6" rx="2" fill="none" stroke="var(--muted)" stroke-width="2"/>
@@ -321,7 +327,7 @@ header.top .brand { flex: 1; min-width: 0; overflow: hidden; text-overflow: elli
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>
     Settings
   </button>
-  <div class="ver">Version <span id="app-version">4</span> · Saved on this phone</div>
+  <div class="ver">Version <span id="app-version">5</span> · Saved on this phone</div>
 </nav>
 
 <div class="scrim" id="scrim" hidden></div>
@@ -411,7 +417,7 @@ header.top .brand { flex: 1; min-width: 0; overflow: hidden; text-overflow: elli
 <script>
 (function () {
   const LS = "savings-jar-v1";
-  const APP_VERSION = "4";
+  const APP_VERSION = "5";
   const DEFAULT_GOAL = 5000000; // cents
   const state = { goal: DEFAULT_GOAL, entries: [], jars: [], currency: "USD", sound: true, current: "main", openRow: null };
   const SYM = { USD: "$", ILS: "₪" };
@@ -505,7 +511,7 @@ header.top .brand { flex: 1; min-width: 0; overflow: hidden; text-overflow: elli
     $("saved-of").textContent = fmt(saved);
     $("goal-amt").textContent = fmt(goal);
     $("bar").style.width = (frac * 100) + "%";
-    $("jarfill").setAttribute("y", String(84 - frac * 62));
+    $("jarfill").style.transform = "translateY(" + (84 - frac * 60) + "px)";
     $("blackhole").setAttribute("visibility", bal < 0 ? "visible" : "hidden");
     const left = $("left");
     left.classList.toggle("neg", bal < 0);
