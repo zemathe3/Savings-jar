@@ -219,7 +219,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
   </div>
   <div class="field">
     <label for="amount">Amount</label>
-    <div class="money"><span>$</span><input id="amount" inputmode="decimal" autocomplete="off" placeholder="0.00" class="num"></div>
+    <div class="money"><span class="cur-sym">$</span><input id="amount" inputmode="decimal" autocomplete="off" placeholder="0.00" class="num"></div>
   </div>
   <div class="field">
     <label for="note">What was it? (optional)</label>
@@ -238,14 +238,21 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
   <div class="grab"></div>
   <h3>Settings</h3>
   <div class="field">
+    <label>Currency</label>
+    <div class="seg" role="group" aria-label="Currency">
+      <button type="button" class="in" id="cur-usd" data-cur="USD" aria-pressed="true">$ Dollars</button>
+      <button type="button" class="in" id="cur-ils" data-cur="ILS" aria-pressed="false">₪ Shekels</button>
+    </div>
+  </div>
+  <div class="field">
     <label for="goal">Savings goal</label>
-    <div class="money"><span>$</span><input id="goal" inputmode="decimal" autocomplete="off" class="num"></div>
+    <div class="money"><span class="cur-sym">$</span><input id="goal" inputmode="decimal" autocomplete="off" class="num"></div>
   </div>
   <div class="chips">
-    <button type="button" class="pill" data-goal="10000">$10,000</button>
-    <button type="button" class="pill" data-goal="25000">$25,000</button>
-    <button type="button" class="pill" data-goal="50000">$50,000</button>
-    <button type="button" class="pill" data-goal="100000">$100,000</button>
+    <button type="button" class="pill" data-goal="10000"><span class="cur-sym">$</span>10,000</button>
+    <button type="button" class="pill" data-goal="25000"><span class="cur-sym">$</span>25,000</button>
+    <button type="button" class="pill" data-goal="50000"><span class="cur-sym">$</span>50,000</button>
+    <button type="button" class="pill" data-goal="100000"><span class="cur-sym">$</span>100,000</button>
   </div>
   <div class="err" id="goal-err"></div>
   <button type="submit" class="primary">Save goal</button>
@@ -257,13 +264,14 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 (function () {
   const LS = "savings-jar-v1";
   const DEFAULT_GOAL = 5000000; // cents
-  const state = { goal: DEFAULT_GOAL, entries: [], mode: "local", openRow: null };
+  const state = { goal: DEFAULT_GOAL, entries: [], currency: "USD", mode: "local", openRow: null };
+  const SYM = { USD: "$", ILS: "₪" };
   let db = null, base = null;
 
   const $ = (id) => document.getElementById(id);
   const fmt = (c, dec) => {
     const n = c / 100;
-    return n.toLocaleString("en-US", { style: "currency", currency: "USD", minimumFractionDigits: (dec || !Number.isInteger(n)) ? 2 : 0, maximumFractionDigits: 2 });
+    return n.toLocaleString("en-US", { style: "currency", currency: state.currency, minimumFractionDigits: (dec || !Number.isInteger(n)) ? 2 : 0, maximumFractionDigits: 2 });
   };
   const parseMoney = (s) => {
     const v = parseFloat(String(s).replace(/[^0-9.]/g, ""));
@@ -279,15 +287,19 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
       if (!raw) return;
       const d = JSON.parse(raw);
       if (typeof d.goal === "number" && d.goal > 0) state.goal = d.goal;
+      if (d.currency === "USD" || d.currency === "ILS") state.currency = d.currency;
       if (Array.isArray(d.entries)) state.entries = d.entries.filter(e => e && typeof e.amount === "number");
     } catch (e) {}
   }
   function saveLocal() {
-    try { localStorage.setItem(LS, JSON.stringify({ goal: state.goal, entries: state.entries })); } catch (e) {}
+    try { localStorage.setItem(LS, JSON.stringify({ goal: state.goal, currency: state.currency, entries: state.entries })); } catch (e) {}
   }
 
   // ---- render ----
   function render() {
+    document.querySelectorAll(".cur-sym").forEach(el => { el.textContent = SYM[state.currency]; });
+    $("cur-usd").setAttribute("aria-pressed", String(state.currency === "USD"));
+    $("cur-ils").setAttribute("aria-pressed", String(state.currency === "ILS"));
     let inc = 0, out = 0;
     for (const e of state.entries) { if (e.type === "out") out += e.amount; else inc += e.amount; }
     const bal = inc - out;
@@ -402,7 +414,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
   $("entry-sheet").addEventListener("submit", (ev) => {
     ev.preventDefault();
     const c = parseMoney($("amount").value);
-    if (!(c > 0)) { $("entry-err").textContent = "Enter an amount above $0, like 25 or 1200.50."; return; }
+    if (!(c > 0)) { $("entry-err").textContent = "Enter an amount above " + SYM[state.currency] + "0, like 25 or 1200.50."; return; }
     if (c > 100000000000) { $("entry-err").textContent = "That amount is too large. Check the number and try again."; return; }
     addEntry({ id: newId(), type: entryType, amount: c, note: $("note").value.trim().slice(0, 60), date: $("date").value || today(), at: Date.now() });
     closeSheets();
@@ -412,13 +424,16 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
     $("goal").value = (state.goal / 100).toLocaleString("en-US", { maximumFractionDigits: 2 });
     $("goal-err").textContent = ""; openSheet("settings-sheet");
   });
+  document.querySelectorAll("[data-cur]").forEach(b => b.addEventListener("click", () => {
+    state.currency = b.dataset.cur; saveLocal(); render();
+  }));
   document.querySelectorAll("[data-goal]").forEach(b => b.addEventListener("click", () => {
     $("goal").value = Number(b.dataset.goal).toLocaleString("en-US");
   }));
   $("settings-sheet").addEventListener("submit", (ev) => {
     ev.preventDefault();
     const c = parseMoney($("goal").value);
-    if (!(c > 0)) { $("goal-err").textContent = "Enter a goal above $0, like 50000."; return; }
+    if (!(c > 0)) { $("goal-err").textContent = "Enter a goal above " + SYM[state.currency] + "0, like 50000."; return; }
     setGoal(c); closeSheets();
   });
 
