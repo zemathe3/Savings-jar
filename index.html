@@ -1,0 +1,434 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Savings Jar</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Savings Jar">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#f2f5f1" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0f1512" media="(prefers-color-scheme: dark)">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Inter:wght@400;500;600&display=swap">
+<style>
+body { margin: 0; }
+img { max-width: 100%; }
+/* Layout: one narrow phone column; balance + jar meter up top, two big thumb buttons, ledger below; bottom sheets for adding and settings */
+:root {
+  --bg: #f2f5f1;
+  --surface: #ffffff;
+  --ink: #18231d;
+  --muted: #5f6e66;
+  --line: #dde4dd;
+  --accent: #1f6b4f;
+  --accent-soft: #d8ebe1;
+  --income: #1f7a4d;
+  --expense: #c2412d;
+  --expense-soft: #f8e1dc;
+  --scrim: rgba(16, 24, 20, 0.45);
+  --display: "Bricolage Grotesque", "Avenir Next", system-ui, sans-serif;
+  --body: "Inter", -apple-system, system-ui, sans-serif;
+  --r: 18px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f1512; --surface: #18201c; --ink: #e8efe9; --muted: #9aaba1; --line: #28332d;
+    --accent: #5fcf9f; --accent-soft: #1d3a2d; --income: #63d39b; --expense: #ff8a73; --expense-soft: #3b211c;
+    --scrim: rgba(0, 0, 0, 0.6); color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f1512; --surface: #18201c; --ink: #e8efe9; --muted: #9aaba1; --line: #28332d;
+  --accent: #5fcf9f; --accent-soft: #1d3a2d; --income: #63d39b; --expense: #ff8a73; --expense-soft: #3b211c;
+  --scrim: rgba(0, 0, 0, 0.6); color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { min-height: 100%; }
+body {
+  background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 16px;
+  -webkit-tap-highlight-color: transparent;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.app { max-width: 460px; margin: 0 auto; padding-block: calc(12px + env(safe-area-inset-top, 0px)) calc(40px + env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; gap: 20px; }
+.num { font-variant-numeric: tabular-nums; }
+
+header.top { display: flex; align-items: center; justify-content: space-between; }
+.brand { font-family: var(--display); font-weight: 700; font-size: 1.15rem; letter-spacing: -0.01em; }
+.icon-btn {
+  width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface);
+  color: var(--ink); display: grid; place-items: center; cursor: pointer;
+}
+.icon-btn svg { width: 22px; height: 22px; }
+
+.hero { display: flex; flex-direction: column; gap: 6px; }
+.label { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); font-weight: 600; }
+.balance { font-family: var(--display); font-weight: 800; font-size: clamp(2.6rem, 13vw, 3.4rem); letter-spacing: -0.03em; line-height: 1; }
+.balance.neg { color: var(--expense); }
+.sub { color: var(--muted); font-size: 0.95rem; }
+
+.goal-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 18px; display: flex; gap: 18px; align-items: center; }
+.jar { flex: 0 0 auto; width: 64px; height: 88px; position: relative; }
+.jar svg { width: 100%; height: 100%; display: block; }
+.goal-text { min-width: 0; display: flex; flex-direction: column; gap: 4px; flex: 1; }
+.pct { font-family: var(--display); font-weight: 800; font-size: 1.9rem; color: var(--accent); line-height: 1; }
+.goal-line { font-size: 0.95rem; }
+.goal-line b { font-weight: 600; }
+.bar { height: 8px; border-radius: 99px; background: var(--accent-soft); overflow: hidden; margin-top: 6px; }
+.bar > i { display: block; height: 100%; width: 0; background: var(--accent); border-radius: 99px; transition: width 0.5s ease; }
+.left { font-size: 0.85rem; color: var(--muted); }
+
+.actions { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.big {
+  border: 0; border-radius: var(--r); padding: 18px 12px; font: 600 1.05rem var(--body); cursor: pointer;
+  display: flex; flex-direction: column; align-items: center; gap: 6px; min-height: 92px; justify-content: center;
+}
+.big svg { width: 26px; height: 26px; }
+.big.in { background: var(--accent); color: var(--bg); }
+.big.out { background: var(--expense-soft); color: var(--expense); }
+.big:active { transform: scale(0.98); }
+
+.ledger { display: flex; flex-direction: column; gap: 8px; }
+.ledger-head { display: flex; justify-content: space-between; align-items: baseline; }
+.ledger-head h2 { font-family: var(--display); font-size: 1.15rem; margin: 0; font-weight: 700; }
+ul.rows { list-style: none; margin: 0; padding: 0; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; }
+ul.rows li + li { border-top: 1px solid var(--line); }
+.row { width: 100%; display: flex; align-items: center; gap: 12px; padding: 14px 16px; background: none; border: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.dot { width: 34px; height: 34px; border-radius: 50%; flex: 0 0 auto; display: grid; place-items: center; font-weight: 700; }
+.dot.in { background: var(--accent-soft); color: var(--income); }
+.dot.out { background: var(--expense-soft); color: var(--expense); }
+.row .what { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 2px; }
+.row .what span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
+.row .when { font-size: 0.8rem; color: var(--muted); }
+.row .amt { font-weight: 600; }
+.row .amt.in { color: var(--income); }
+.row .amt.out { color: var(--expense); }
+.row-actions { display: flex; justify-content: flex-end; gap: 8px; padding: 0 16px 14px; }
+.pill { border: 1px solid var(--line); background: var(--bg); color: var(--ink); padding: 8px 14px; border-radius: 99px; font: 500 0.9rem var(--body); cursor: pointer; }
+.pill.danger { color: var(--expense); border-color: var(--expense); background: transparent; }
+.empty { padding: 26px 18px; text-align: center; color: var(--muted); background: var(--surface); border: 1px dashed var(--line); border-radius: var(--r); line-height: 1.5; }
+.status { font-size: 0.8rem; color: var(--muted); text-align: center; }
+
+/* Sheets */
+.scrim { position: fixed; inset: 0; background: var(--scrim); z-index: 20; }
+.sheet {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 21; background: var(--surface);
+  border-radius: 22px 22px 0 0; max-width: 520px; margin: 0 auto;
+  padding: 10px max(20px, env(safe-area-inset-right, 0px)) calc(20px + env(safe-area-inset-bottom, 0px)) max(20px, env(safe-area-inset-left, 0px));
+  display: flex; flex-direction: column; gap: 16px; animation: up 0.22s ease-out;
+  max-height: 92vh; overflow-y: auto;
+}
+@keyframes up { from { transform: translateY(30px); opacity: 0.6; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .sheet { animation: none; } .bar > i { transition: none; } }
+.grab { width: 40px; height: 5px; border-radius: 9px; background: var(--line); align-self: center; }
+.sheet h3 { font-family: var(--display); font-size: 1.4rem; margin: 0; font-weight: 700; }
+.field { display: flex; flex-direction: column; gap: 6px; }
+.field label { font-size: 0.85rem; color: var(--muted); font-weight: 500; }
+.money { display: flex; align-items: center; border: 1.5px solid var(--line); border-radius: 14px; padding: 0 14px; background: var(--bg); }
+.money span { font-family: var(--display); font-size: 1.8rem; color: var(--muted); }
+.money input { font-family: var(--display); font-size: 2rem; font-weight: 700; }
+input[type="text"], input[type="date"], .money input {
+  width: 100%; min-width: 0; border: 0; background: transparent; color: var(--ink); padding: 12px 6px; outline: none;
+}
+input[type="text"], input[type="date"] { border: 1.5px solid var(--line); border-radius: 14px; background: var(--bg); padding: 14px; font: 16px var(--body); }
+.money:focus-within, input[type="text"]:focus, input[type="date"]:focus { border-color: var(--accent); }
+.seg { display: grid; grid-template-columns: 1fr 1fr; background: var(--bg); border: 1px solid var(--line); border-radius: 14px; padding: 4px; }
+.seg button { border: 0; background: none; padding: 10px; border-radius: 10px; font: 600 0.95rem var(--body); color: var(--muted); cursor: pointer; }
+.seg button[aria-pressed="true"].in { background: var(--accent); color: var(--bg); }
+.seg button[aria-pressed="true"].out { background: var(--expense); color: var(--bg); }
+.primary { border: 0; border-radius: 14px; padding: 16px; font: 600 1.05rem var(--body); background: var(--ink); color: var(--bg); cursor: pointer; }
+.primary.in { background: var(--accent); }
+.primary.out { background: var(--expense); }
+.ghost { border: 0; background: none; color: var(--muted); font: 500 0.95rem var(--body); padding: 8px; cursor: pointer; }
+.err { color: var(--expense); font-size: 0.85rem; min-height: 1em; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.hint { font-size: 0.85rem; color: var(--muted); line-height: 1.45; }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <header class="top">
+    <div class="brand">Savings Jar</div>
+    <button class="icon-btn" id="open-settings" aria-label="Settings">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+    </button>
+  </header>
+
+  <section class="hero">
+    <div class="label">Total saved</div>
+    <div class="balance num" id="balance">$0.00</div>
+    <div class="sub num" id="sub">$0 in · $0 out</div>
+  </section>
+
+  <section class="goal-card" aria-label="Goal progress">
+    <div class="jar" aria-hidden="true">
+      <svg viewBox="0 0 64 88">
+        <defs><clipPath id="jarclip"><path d="M10 22 Q6 26 6 34 V76 Q6 84 14 84 H50 Q58 84 58 76 V34 Q58 26 54 22 Z"/></clipPath></defs>
+        <rect x="16" y="4" width="32" height="12" rx="3" fill="var(--line)"/>
+        <g clip-path="url(#jarclip)">
+          <rect x="0" y="0" width="64" height="88" fill="var(--accent-soft)"/>
+          <rect id="jarfill" x="0" y="84" width="64" height="88" fill="var(--accent)"/>
+        </g>
+        <path d="M10 22 Q6 26 6 34 V76 Q6 84 14 84 H50 Q58 84 58 76 V34 Q58 26 54 22 Z" fill="none" stroke="var(--muted)" stroke-width="2"/>
+        <rect x="12" y="16" width="40" height="6" rx="2" fill="none" stroke="var(--muted)" stroke-width="2"/>
+      </svg>
+    </div>
+    <div class="goal-text">
+      <div class="pct num" id="pct">0%</div>
+      <div class="goal-line num"><b id="saved-of">$0</b> of <span id="goal-amt">$50,000</span></div>
+      <div class="bar"><i id="bar"></i></div>
+      <div class="left num" id="left">$50,000 to go</div>
+    </div>
+  </section>
+
+  <section class="actions">
+    <button class="big in" id="add-in">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+      Add income
+    </button>
+    <button class="big out" id="add-out">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 12h14"/></svg>
+      Add expense
+    </button>
+  </section>
+
+  <section class="ledger">
+    <div class="ledger-head"><h2>History</h2><span class="label num" id="count"></span></div>
+    <div id="rows-wrap"></div>
+  </section>
+
+  <div class="status" id="status">Saved on this phone.</div>
+</div>
+
+<div class="scrim" id="scrim" hidden></div>
+
+<form class="sheet" id="entry-sheet" hidden novalidate>
+  <div class="grab"></div>
+  <h3 id="entry-title">Add income</h3>
+  <div class="seg" role="group" aria-label="Type">
+    <button type="button" class="in" id="seg-in" aria-pressed="true">Money I made</button>
+    <button type="button" class="out" id="seg-out" aria-pressed="false">Money I spent</button>
+  </div>
+  <div class="field">
+    <label for="amount">Amount</label>
+    <div class="money"><span>$</span><input id="amount" inputmode="decimal" autocomplete="off" placeholder="0.00" class="num"></div>
+  </div>
+  <div class="field">
+    <label for="note">What was it? (optional)</label>
+    <input type="text" id="note" maxlength="60" placeholder="Paycheck, groceries, gas…" autocomplete="off">
+  </div>
+  <div class="field">
+    <label for="date">Date</label>
+    <input type="date" id="date">
+  </div>
+  <div class="err" id="entry-err"></div>
+  <button type="submit" class="primary in" id="entry-save">Save income</button>
+  <button type="button" class="ghost" data-close>Cancel</button>
+</form>
+
+<form class="sheet" id="settings-sheet" hidden novalidate>
+  <div class="grab"></div>
+  <h3>Settings</h3>
+  <div class="field">
+    <label for="goal">Savings goal</label>
+    <div class="money"><span>$</span><input id="goal" inputmode="decimal" autocomplete="off" class="num"></div>
+  </div>
+  <div class="chips">
+    <button type="button" class="pill" data-goal="10000">$10,000</button>
+    <button type="button" class="pill" data-goal="25000">$25,000</button>
+    <button type="button" class="pill" data-goal="50000">$50,000</button>
+    <button type="button" class="pill" data-goal="100000">$100,000</button>
+  </div>
+  <div class="err" id="goal-err"></div>
+  <button type="submit" class="primary">Save goal</button>
+  <p class="hint">Your entries are saved on this phone only. Tip: in Safari, tap Share, then "Add to Home Screen" to open Savings Jar like an app.</p>
+  <button type="button" class="ghost" data-close>Close</button>
+</form>
+
+<script>
+(function () {
+  const LS = "savings-jar-v1";
+  const DEFAULT_GOAL = 5000000; // cents
+  const state = { goal: DEFAULT_GOAL, entries: [], mode: "local", openRow: null };
+  let db = null, base = null;
+
+  const $ = (id) => document.getElementById(id);
+  const fmt = (c, dec) => {
+    const n = c / 100;
+    return n.toLocaleString("en-US", { style: "currency", currency: "USD", minimumFractionDigits: (dec || !Number.isInteger(n)) ? 2 : 0, maximumFractionDigits: 2 });
+  };
+  const parseMoney = (s) => {
+    const v = parseFloat(String(s).replace(/[^0-9.]/g, ""));
+    return isFinite(v) ? Math.round(v * 100) : NaN;
+  };
+  const today = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); };
+  const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+
+  // ---- local cache ----
+  function loadLocal() {
+    try {
+      const raw = localStorage.getItem(LS);
+      if (!raw) return;
+      const d = JSON.parse(raw);
+      if (typeof d.goal === "number" && d.goal > 0) state.goal = d.goal;
+      if (Array.isArray(d.entries)) state.entries = d.entries.filter(e => e && typeof e.amount === "number");
+    } catch (e) {}
+  }
+  function saveLocal() {
+    try { localStorage.setItem(LS, JSON.stringify({ goal: state.goal, entries: state.entries })); } catch (e) {}
+  }
+
+  // ---- render ----
+  function render() {
+    let inc = 0, out = 0;
+    for (const e of state.entries) { if (e.type === "out") out += e.amount; else inc += e.amount; }
+    const bal = inc - out;
+    $("balance").textContent = fmt(bal, true);
+    $("balance").classList.toggle("neg", bal < 0);
+    $("sub").textContent = fmt(inc) + " in · " + fmt(out) + " out";
+    const saved = Math.max(0, bal);
+    const frac = state.goal > 0 ? Math.min(1, saved / state.goal) : 0;
+    const pct = state.goal > 0 ? (saved / state.goal) * 100 : 0;
+    $("pct").textContent = (pct > 0 && pct < 1 ? pct.toFixed(1) : Math.floor(pct)) + "%";
+    $("saved-of").textContent = fmt(saved);
+    $("goal-amt").textContent = fmt(state.goal);
+    $("bar").style.width = (frac * 100) + "%";
+    $("jarfill").setAttribute("y", String(84 - frac * 62));
+    $("left").textContent = saved >= state.goal ? "Goal reached. Nice work!" : fmt(state.goal - saved) + " to go";
+
+    const list = state.entries.slice().sort((a, b) => (b.date || "").localeCompare(a.date || "") || (b.at || 0) - (a.at || 0));
+    $("count").textContent = list.length ? list.length + (list.length === 1 ? " entry" : " entries") : "";
+    const wrap = $("rows-wrap");
+    wrap.replaceChildren();
+    if (!list.length) {
+      const d = document.createElement("div");
+      d.className = "empty";
+      d.textContent = "Nothing here yet. Tap Add income when you get paid and Add expense when you spend, and your total updates right away.";
+      wrap.appendChild(d);
+      return;
+    }
+    const ul = document.createElement("ul");
+    ul.className = "rows";
+    for (const e of list) {
+      const li = document.createElement("li");
+      const b = document.createElement("button");
+      b.className = "row"; b.type = "button";
+      const isOut = e.type === "out";
+      const dot = document.createElement("span"); dot.className = "dot " + (isOut ? "out" : "in"); dot.textContent = isOut ? "−" : "+";
+      const what = document.createElement("span"); what.className = "what";
+      const t = document.createElement("span"); t.textContent = e.note || (isOut ? "Expense" : "Income");
+      const w = document.createElement("span"); w.className = "when"; w.textContent = prettyDate(e.date);
+      what.append(t, w);
+      const amt = document.createElement("span"); amt.className = "amt num " + (isOut ? "out" : "in");
+      amt.textContent = (isOut ? "−" : "+") + fmt(e.amount, true);
+      b.append(dot, what, amt);
+      b.addEventListener("click", () => { state.openRow = state.openRow === e.id ? null : e.id; render(); });
+      li.appendChild(b);
+      if (state.openRow === e.id) {
+        const ra = document.createElement("div"); ra.className = "row-actions";
+        const cancel = document.createElement("button"); cancel.type = "button"; cancel.className = "pill"; cancel.textContent = "Keep";
+        cancel.addEventListener("click", () => { state.openRow = null; render(); });
+        const del = document.createElement("button"); del.type = "button"; del.className = "pill danger"; del.textContent = "Delete entry";
+        del.addEventListener("click", () => removeEntry(e.id));
+        ra.append(cancel, del);
+        li.appendChild(ra);
+      }
+      ul.appendChild(li);
+    }
+    wrap.appendChild(ul);
+  }
+  function prettyDate(s) {
+    if (!s) return "";
+    const [y, m, d] = s.split("-").map(Number);
+    const dt = new Date(y, m - 1, d);
+    if (s === today()) return "Today";
+    return dt.toLocaleDateString("en-US", { month: "short", day: "numeric", year: y === new Date().getFullYear() ? undefined : "numeric" });
+  }
+  function setStatus(t) { $("status").textContent = t; }
+
+  // ---- writes ----
+  async function addEntry(e) {
+    state.entries.push(e);
+    saveLocal(); render();
+    if (base) {
+      try { const { pending, ...body } = e; await base.collection("entries").doc(e.id).set(body); }
+      catch (err) { markPending(e.id); setStatus("Saved on this phone. It will sync when you're back online."); }
+    } else markPending(e.id);
+  }
+  function markPending(id) { const x = state.entries.find(e => e.id === id); if (x) { x.pending = true; saveLocal(); } }
+  async function removeEntry(id) {
+    state.entries = state.entries.filter(e => e.id !== id);
+    state.openRow = null; saveLocal(); render();
+    if (base) { try { await base.collection("entries").doc(id).delete(); } catch (err) { setStatus("Couldn't delete online. Try again in a moment."); } }
+  }
+  let goalWriting = Promise.resolve();
+  function setGoal(c) {
+    state.goal = c; saveLocal(); render();
+    if (base) goalWriting = goalWriting.then(() => base.set({ goal: c })).catch(() => setStatus("Goal saved on this phone only for now."));
+  }
+
+  // ---- sheets ----
+  let entryType = "in";
+  function setType(t) {
+    entryType = t;
+    $("seg-in").setAttribute("aria-pressed", String(t === "in"));
+    $("seg-out").setAttribute("aria-pressed", String(t === "out"));
+    $("entry-title").textContent = t === "in" ? "Add income" : "Add expense";
+    const s = $("entry-save"); s.textContent = t === "in" ? "Save income" : "Save expense";
+    s.className = "primary " + t;
+  }
+  function openSheet(id) { $("scrim").hidden = false; $(id).hidden = false; }
+  function closeSheets() { $("scrim").hidden = true; $("entry-sheet").hidden = true; $("settings-sheet").hidden = true; }
+  function openEntry(t) {
+    setType(t); $("amount").value = ""; $("note").value = ""; $("date").value = today(); $("entry-err").textContent = "";
+    openSheet("entry-sheet"); setTimeout(() => $("amount").focus(), 60);
+  }
+  $("add-in").addEventListener("click", () => openEntry("in"));
+  $("add-out").addEventListener("click", () => openEntry("out"));
+  $("seg-in").addEventListener("click", () => setType("in"));
+  $("seg-out").addEventListener("click", () => setType("out"));
+  $("scrim").addEventListener("click", closeSheets);
+  document.querySelectorAll("[data-close]").forEach(b => b.addEventListener("click", closeSheets));
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeSheets(); });
+
+  $("entry-sheet").addEventListener("submit", (ev) => {
+    ev.preventDefault();
+    const c = parseMoney($("amount").value);
+    if (!(c > 0)) { $("entry-err").textContent = "Enter an amount above $0, like 25 or 1200.50."; return; }
+    if (c > 100000000000) { $("entry-err").textContent = "That amount is too large. Check the number and try again."; return; }
+    addEntry({ id: newId(), type: entryType, amount: c, note: $("note").value.trim().slice(0, 60), date: $("date").value || today(), at: Date.now() });
+    closeSheets();
+  });
+
+  $("open-settings").addEventListener("click", () => {
+    $("goal").value = (state.goal / 100).toLocaleString("en-US", { maximumFractionDigits: 2 });
+    $("goal-err").textContent = ""; openSheet("settings-sheet");
+  });
+  document.querySelectorAll("[data-goal]").forEach(b => b.addEventListener("click", () => {
+    $("goal").value = Number(b.dataset.goal).toLocaleString("en-US");
+  }));
+  $("settings-sheet").addEventListener("submit", (ev) => {
+    ev.preventDefault();
+    const c = parseMoney($("goal").value);
+    if (!(c > 0)) { $("goal-err").textContent = "Enter a goal above $0, like 50000."; return; }
+    setGoal(c); closeSheets();
+  });
+
+  // ---- boot ----
+  loadLocal(); render();
+
+  setStatus("Saved on this phone.");
+  try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
+
+})();
+</script>
+</body>
+</html>
