@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Cache-Control" content="no-cache">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Savings Jar</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -256,13 +257,14 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
   </div>
   <div class="err" id="goal-err"></div>
   <button type="submit" class="primary">Save goal</button>
-  <p class="hint">Your entries are saved on this phone only. Tip: in Safari, tap Share, then "Add to Home Screen" to open Savings Jar like an app.</p>
+  <p class="hint">Version <span id="app-version">3</span>. Your entries are saved on this phone only. Tip: in Safari, tap Share, then "Add to Home Screen" to open Savings Jar like an app.</p>
   <button type="button" class="ghost" data-close>Close</button>
 </form>
 
 <script>
 (function () {
   const LS = "savings-jar-v1";
+  const APP_VERSION = "3";
   const DEFAULT_GOAL = 5000000; // cents
   const state = { goal: DEFAULT_GOAL, entries: [], currency: "USD", mode: "local", openRow: null };
   const SYM = { USD: "$", ILS: "₪" };
@@ -441,6 +443,21 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
   loadLocal(); render();
 
   setStatus("Saved on this phone.");
+
+  // Pick up new versions: the page can be cached, so ask for a tiny version file that never is.
+  async function checkForUpdate() {
+    try {
+      const res = await fetch("version.json?t=" + Date.now(), { cache: "no-store" });
+      if (!res.ok) return;
+      const v = String((await res.json()).version || "");
+      if (!v || v === APP_VERSION) return;
+      const key = "savings-jar-reloaded-" + v;
+      try { if (sessionStorage.getItem(key)) return; sessionStorage.setItem(key, "1"); } catch (e) {}
+      location.replace("./?v=" + encodeURIComponent(v));
+    } catch (e) {}
+  }
+  checkForUpdate();
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") checkForUpdate(); });
   try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
 
 })();
