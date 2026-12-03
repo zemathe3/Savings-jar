@@ -256,6 +256,27 @@ body[data-mode="budget"] .big.out { background: var(--expense); color: var(--bg)
 .seg button[aria-pressed="true"].neutral { background: var(--ink); color: var(--bg); }
 select { width: 100%; border: 1.5px solid var(--line); border-radius: 14px; background: var(--bg); color: var(--ink); padding: 14px; font: 16px var(--body); -webkit-appearance: none; appearance: none; }
 .row .catdot { font-size: 1.05rem; }
+/* history: show / sort tools and groups */
+.hist-tools { display: flex; flex-direction: column; gap: 8px; }
+.seg.three { grid-template-columns: repeat(3, 1fr); }
+.seg.three button { padding: 9px 4px; font-size: 0.9rem; }
+.sortrow { display: flex; align-items: center; gap: 10px; }
+.sortrow label { color: var(--muted); font-size: 0.9rem; white-space: nowrap; }
+.sortrow select { flex: 1; padding: 10px 34px 10px 12px; border-radius: 12px; font-size: 16px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23888' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 12px center; background-size: 12px 8px; }
+[dir="rtl"] .sortrow select { padding: 10px 12px 10px 34px; background-position: left 12px center; }
+.hist-sum { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.hist-sum.one { grid-template-columns: 1fr; }
+.hist-sum div { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 8px 10px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.hist-sum span { font-size: 0.75rem; color: var(--muted); }
+.hist-sum b { font-weight: 700; font-size: 0.98rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hist-sum b.in { color: var(--income); } .hist-sum b.out { color: var(--expense); }
+.grp-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 10px 4px 2px; }
+.grp-head b { font-weight: 650; font-size: 0.95rem; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.grp-head .tot { font-size: 0.82rem; color: var(--muted); white-space: nowrap; }
+.grp-head .tot .in { color: var(--income); } .grp-head .tot .out { color: var(--expense); }
+.row .where { color: var(--muted); }
 .rec-mark { font-size: 0.75rem; color: var(--accent); font-weight: 600; }
 
 /* pages */
@@ -737,9 +758,9 @@ select { width: 100%; border: 1.5px solid var(--line); border-radius: 14px; back
 <script>
 (function () {
   const LS = "savings-jar-v1";
-  const APP_VERSION = "7";
+  const APP_VERSION = "8";
   const DEFAULT_GOAL = 5000000; // cents
-  const state = { goal: DEFAULT_GOAL, goalDate: "", entries: [], jars: [], recurring: [], limits: {}, currency: "USD", lang: "en", sound: true, current: "main", view: "jar", openRow: null, showAll: false, repMonth: "", repOpen: null };
+  const state = { goal: DEFAULT_GOAL, goalDate: "", entries: [], jars: [], recurring: [], limits: {}, currency: "USD", lang: "en", sound: true, current: "main", view: "jar", openRow: null, showAll: false, histShow: "all", histSort: "new", repMonth: "", repOpen: null };
   const SYM = { USD: "$", ILS: "₪" };
   const MAX = 100000000000;
 
@@ -786,6 +807,13 @@ select { width: 100%; border: 1.5px solid var(--line); border-radius: 14px; back
 
   // Hebrew strings, keyed by the English text. {0}, {1}… are filled in at run time.
   const HE = {
+    // history: show / sort
+    "All": "הכול", "Top ups": "הטענות", "Show": "הצגה", "Sort by": "מיון לפי", "Newest first": "החדש ביותר קודם", "Oldest first": "הישן ביותר קודם",
+    "Biggest amount first": "הסכום הגדול קודם", "Smallest amount first": "הסכום הקטן קודם", "By category": "לפי קטגוריה", "By jar": "לפי צנצנת",
+    "Moved between jars": "העברות בין צנצנות", "No category (expenses)": "בלי קטגוריה (הוצאות)", "No category (income)": "בלי קטגוריה (הכנסות)",
+    "Difference": "הפרש", "Total spent ({0})": "סה״כ הוצאה ({0})", "Total money out ({0})": "סה״כ כסף יוצא ({0})", "Total topped up ({0})": "סה״כ הוטען ({0})",
+    "Total money in ({0})": "סה״כ כסף נכנס ({0})", "No money out here yet.": "עוד אין כאן כסף יוצא.", "No money in here yet.": "עוד אין כאן כסף נכנס.",
+    "from a budget": "מתקציב", "tap to open": "לחץ לפתיחה",
     // static screens
     "Open menu": "פתיחת תפריט", "Main jar": "צנצנת ראשית", "Savings Jar": "צנצנת חיסכון", "Total saved": "סה״כ נחסך",
     "Take money from main jar": "לקחת כסף מהצנצנת הראשית", "Money you add here is moved out of your main jar.": "כסף שתוסיף כאן יועבר מהצנצנת הראשית.",
@@ -990,6 +1018,9 @@ select { width: 100%; border: 1.5px solid var(--line); border-radius: 14px; back
       }
     } catch (e) {}
     try { const c = sessionStorage.getItem("savings-jar-current"); if (c) state.current = c; const v = sessionStorage.getItem("savings-jar-view"); if (v) state.view = v; } catch (e) {}
+    try { const hp = JSON.parse(localStorage.getItem("savings-jar-hist") || "{}");
+      if (["all", "in", "out"].includes(hp.show)) state.histShow = hp.show;
+      if (["new", "old", "big", "small", "cat", "jar"].includes(hp.sort)) state.histSort = hp.sort; } catch (e) {}
     if (state.current !== "main" && !state.jars.some(j => j.id === state.current)) state.current = "main";
     if (!["jar", "recurring", "insights", "report"].includes(state.view)) state.view = "jar";
   }
@@ -1242,14 +1273,15 @@ select { width: 100%; border: 1.5px solid var(--line); border-radius: 14px; back
     $("b-reset").textContent = st.period ? t("Relights {0} with {1}", prettyDate(st.period.next), fmt0(jar.goal)) : tr("One-time budget");
   }
 
-  function rowEl(e, jar) {
+  function rowEl(e, jar, sort) {
     const li = document.createElement("li");
     const isOut = e.type === "out";
     const c = CAT[e.cat];
     const dot = h("span", { class: "dot " + (isOut ? "out" : "in") + (c ? " catdot" : ""), text: e.link ? "→" : c ? c.ic : (isOut ? "−" : "+") });
     const title = e.note || (c ? catName(c) : tr(isOut ? (jar ? "Spent" : "Expense") : (jar ? "Added" : "Income")));
     const sub = [prettyDate(e.date)];
-    if (c && e.note) sub.push(catName(c));
+    if (c && e.note && sort !== "cat") sub.push(catName(c));
+    if (e.link) sub.push(tr("tap to open"));
     if (jar && jar.kind !== "budget" && e.type === "in") sub.push(tr(e.fromMain ? "from main jar" : "new money"));
     const w = h("span", { class: "when" }, sub.join(" · "), e.recId ? h("span", { class: "rec-mark", text: " · ↻ " + tr("repeats") }) : null);
     const b = h("button", { class: "row" + (e.link ? " link" : ""), type: "button" },
@@ -1260,22 +1292,114 @@ select { width: 100%; border: 1.5px solid var(--line); border-radius: 14px; back
     li.appendChild(b);
     return li;
   }
+  function saveHistPrefs() { try { localStorage.setItem("savings-jar-hist", JSON.stringify({ show: state.histShow, sort: state.histSort })); } catch (e) {} }
+  // Where a row's money lives, for "By jar" sorting (main jar view only).
+  function rowJarName(e) {
+    if (e.link) { const j = state.jars.find(x => x.id === e.link); return j ? j.name : tr("Main jar"); }
+    return tr("Main jar");
+  }
+  function rowCatKey(e) {
+    if (e.transfer) return "_move";
+    return CAT[e.cat] ? e.cat : (e.type === "out" ? "_none" : "_nonein");
+  }
+  function catLabel(k) {
+    if (k === "_move") return "↔ " + tr("Moved between jars");
+    if (k === "_none") return "🏷️ " + tr("No category (expenses)");
+    if (k === "_nonein") return "🏷️ " + tr("No category (income)");
+    return CAT[k].ic + " " + catName(CAT[k]);
+  }
+  function histTools(jar, total) {
+    const budget = jar && jar.kind === "budget";
+    const wrap = h("div", { class: "hist-tools" });
+    const seg = h("div", { class: "seg three", role: "group", "aria-label": tr("Show") });
+    [["all", "All"], ["in", budget ? "Top ups" : "Money in"], ["out", budget ? "Spending" : "Money out"]].forEach(([v, lab]) =>
+      seg.append(h("button", { type: "button", class: v === "in" ? "in" : v === "out" ? "out" : "neutral", "aria-pressed": String(state.histShow === v), text: tr(lab),
+        onclick: () => { state.histShow = v; state.showAll = false; saveHistPrefs(); render(); } })));
+    const opts = [["new", "Newest first"], ["old", "Oldest first"], ["big", "Biggest amount first"], ["small", "Smallest amount first"], ["cat", "By category"]];
+    if (!jar) opts.push(["jar", "By jar"]);
+    const sel = h("select", { id: "hist-sort", "aria-label": tr("Sort by") });
+    opts.forEach(([v, lab]) => { const o = h("option", { value: v, text: tr(lab) }); if (v === state.histSort) o.selected = true; sel.append(o); });
+    sel.addEventListener("change", () => { state.histSort = sel.value; state.showAll = false; saveHistPrefs(); render(); });
+    wrap.append(seg, h("div", { class: "sortrow" }, h("label", { for: "hist-sort", text: tr("Sort by") }), sel));
+    return wrap;
+  }
+  function sumBox(label, amt, cls) {
+    return h("div", {}, h("span", { text: label }), h("b", { class: "num " + (cls || ""), text: amt }));
+  }
+  function groupHead(name, items) {
+    const { inc, out } = totals(items);
+    const tot = h("span", { class: "tot num" });
+    if (inc) tot.append(h("span", { class: "in", text: "+" + fmt(inc) }));
+    if (inc && out) tot.append("  ");
+    if (out) tot.append(h("span", { class: "out", text: "−" + fmt(out) }));
+    return h("div", { class: "grp-head" }, h("b", { text: name }), tot);
+  }
   function renderRows(rows, jar) {
-    const list = rows.slice().sort((a, b) => (b.date || "").localeCompare(a.date || "") || (b.at || 0) - (a.at || 0));
-    $("count").textContent = list.length ? t(list.length === 1 ? "1 entry" : "{0} entries", list.length) : "";
     const wrap = $("rows-wrap");
     wrap.replaceChildren();
-    if (!list.length) {
+    const budget = jar && jar.kind === "budget";
+    if (jar && state.histSort === "jar") state.histSort = "new";
+    if (!rows.length) {
+      $("count").textContent = "";
       wrap.appendChild(h("div", { class: "empty", text: tr(jar
-        ? (jar.kind === "budget" ? "Nothing spent yet. Tap Log spending each time you pay, and watch the candle." : jar.reset ? "Empty for this month. Tap Add money to fill it." : "This jar is empty. Tap Add money to put something in it.")
+        ? (budget ? "Nothing spent yet. Tap Log spending each time you pay, and watch the candle." : jar.reset ? "Empty for this month. Tap Add money to fill it." : "This jar is empty. Tap Add money to put something in it.")
         : "Nothing here yet. Tap Add income when you get paid and Add expense when you spend, and your total updates right away.") }));
       return;
     }
-    const ul = h("ul", { class: "rows" });
-    const shown = state.showAll ? list : list.slice(0, 50);
-    for (const e of shown) ul.appendChild(rowEl(e, jar));
-    wrap.appendChild(ul);
-    if (list.length > shown.length) wrap.appendChild(h("button", { type: "button", class: "pill", style: "align-self:center;margin-top:8px", text: t("Show all {0}", list.length), onclick: () => { state.showAll = true; render(); } }));
+    wrap.appendChild(histTools(jar, rows.length));
+    const show = state.histShow, sort = state.histSort;
+    const newest = (a, b) => (b.date || "").localeCompare(a.date || "") || (b.at || 0) - (a.at || 0);
+    let list = rows.filter(e => show === "all" || e.type === show);
+    if (sort === "old") list.sort((a, b) => -newest(a, b));
+    else if (sort === "big") list.sort((a, b) => b.amount - a.amount || newest(a, b));
+    else if (sort === "small") list.sort((a, b) => a.amount - b.amount || newest(a, b));
+    else list.sort(newest);
+    $("count").textContent = list.length === rows.length
+      ? t(list.length === 1 ? "1 entry" : "{0} entries", list.length)
+      : t("{0} of {1}", list.length, rows.length);
+
+    // Totals for what's on screen, in plain words.
+    const { inc, out } = totals(list);
+    if (show === "all") {
+      const diff = inc - out;
+      wrap.appendChild(h("div", { class: "hist-sum" },
+        sumBox(tr(budget ? "Top ups" : "Money in"), "+" + fmt(inc), "in"),
+        sumBox(tr(budget ? "Spent" : "Money out"), "−" + fmt(out), "out"),
+        sumBox(tr("Difference"), (diff < 0 ? "−" : "+") + fmt(Math.abs(diff)), diff < 0 ? "out" : "in")));
+    } else {
+      wrap.appendChild(h("div", { class: "hist-sum one" },
+        sumBox(t(show === "out" ? (budget ? "Total spent ({0})" : "Total money out ({0})") : (budget ? "Total topped up ({0})" : "Total money in ({0})"), list.length),
+          (show === "out" ? "−" : "+") + fmt(show === "out" ? out : inc), show)));
+    }
+    if (!list.length) {
+      wrap.appendChild(h("div", { class: "empty", text: tr(show === "out" ? "No money out here yet." : "No money in here yet.") }));
+      return;
+    }
+
+    const limited = !state.showAll && list.length > 50;
+    // Build groups: by month for date sorts, by category / jar when asked, none for amount sorts.
+    let groups;
+    if (sort === "new" || sort === "old") {
+      const m = new Map();
+      for (const e of list) { const k = monthKey(e.date || "0000-00"); if (!m.has(k)) m.set(k, []); m.get(k).push(e); }
+      groups = [...m].map(([k, items]) => ({ name: k === "0000-00" ? "" : monthName(k), items }));
+    } else if (sort === "cat" || sort === "jar") {
+      const m = new Map();
+      for (const e of list) { const k = sort === "cat" ? rowCatKey(e) : rowJarName(e); if (!m.has(k)) m.set(k, []); m.get(k).push(e); }
+      groups = [...m].map(([k, items]) => ({ name: sort === "cat" ? catLabel(k) : k, items, size: items.reduce((s, e) => s + e.amount, 0) }))
+        .sort((a, b) => b.size - a.size);
+    } else groups = [{ name: "", items: list }];
+
+    let left = limited ? 50 : Infinity;
+    for (const g of groups) {
+      if (left <= 0) break;
+      const items = g.items.slice(0, left); left -= items.length;
+      if (g.name) wrap.appendChild(groupHead(g.name, g.items));
+      const ul = h("ul", { class: "rows" });
+      for (const e of items) ul.appendChild(rowEl(e, jar, sort));
+      wrap.appendChild(ul);
+    }
+    if (limited) wrap.appendChild(h("button", { type: "button", class: "pill", style: "align-self:center;margin-top:8px", text: t("Show all {0}", list.length), onclick: () => { state.showAll = true; render(); } }));
   }
   function renderPast(jar, st) {
     const wrap = $("past-wrap"); wrap.replaceChildren();
