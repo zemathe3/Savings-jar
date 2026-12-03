@@ -334,6 +334,20 @@ select { width: 100%; border: 1.5px solid var(--line); border-radius: 14px; back
 .pdf-page .box b { display: block; font-size: 16px; margin-top: 2px; }
 .pdf-page .foot { margin-top: auto; color: #888; font-size: 9px; display: flex; justify-content: space-between; }
 @media (prefers-reduced-motion: reduce) { #flame, #smoke path { animation: none; } }
+/* Hebrew: right-to-left */
+.row, .jar-link, .drawer .plain, .catrow { text-align: start; }
+.tag { margin-left: 0; margin-inline-start: 6px; }
+.drawer .plain .cnt { margin-left: 0; margin-inline-start: auto; }
+[dir="rtl"] body { font-family: var(--body), "Arial Hebrew", "Rubik", sans-serif; }
+[dir="rtl"] .drawer { left: auto; right: 0; border-right: 0; border-left: 1px solid var(--line); animation-name: slidein-r;
+  padding: calc(16px + env(safe-area-inset-top, 0px)) max(14px, env(safe-area-inset-right, 0px)) calc(16px + env(safe-area-inset-bottom, 0px)) 14px; }
+@keyframes slidein-r { from { transform: translateX(100%); } to { transform: none; } }
+[dir="rtl"] .monthnav .icon-btn svg { transform: scaleX(-1); }
+[dir="rtl"] .switch .knob { left: auto; right: 3px; }
+[dir="rtl"] .switch input:checked ~ .knob { transform: translateX(-22px); }
+[dir="rtl"] .label, [dir="rtl"] .kind, [dir="rtl"] .drawer .sec, [dir="rtl"] .catgrid .grp { letter-spacing: 0; }
+.pdf-page[dir="rtl"] th { text-align: right; }
+.pdf-page[dir="rtl"] td.n, .pdf-page[dir="rtl"] th.n { text-align: left; }
 </style>
 </head>
 <body>
@@ -531,7 +545,7 @@ select { width: 100%; border: 1.5px solid var(--line); border-radius: 14px; back
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>
     Settings
   </button>
-  <div class="ver">Version <span id="app-version">6</span> · Saved on this phone</div>
+  <div class="ver">Version <span id="app-version">7</span> · Saved on this phone</div>
 </nav>
 
 <div class="scrim" id="scrim" hidden></div>
@@ -578,6 +592,13 @@ select { width: 100%; border: 1.5px solid var(--line); border-radius: 14px; back
 <form class="sheet" id="settings-sheet" hidden novalidate>
   <div class="grab"></div>
   <h3>Settings</h3>
+  <div class="field">
+    <label>Language</label>
+    <div class="seg" role="group" aria-label="Language">
+      <button type="button" class="in" id="lang-en" data-lang="en" aria-pressed="true">English</button>
+      <button type="button" class="in" id="lang-he" data-lang="he" aria-pressed="false">עברית</button>
+    </div>
+  </div>
   <div class="field">
     <label>Currency</label>
     <div class="seg" role="group" aria-label="Currency">
@@ -716,34 +737,34 @@ select { width: 100%; border: 1.5px solid var(--line); border-radius: 14px; back
 <script>
 (function () {
   const LS = "savings-jar-v1";
-  const APP_VERSION = "6";
+  const APP_VERSION = "7";
   const DEFAULT_GOAL = 5000000; // cents
-  const state = { goal: DEFAULT_GOAL, goalDate: "", entries: [], jars: [], recurring: [], limits: {}, currency: "USD", sound: true, current: "main", view: "jar", openRow: null, showAll: false, repMonth: "", repOpen: null };
+  const state = { goal: DEFAULT_GOAL, goalDate: "", entries: [], jars: [], recurring: [], limits: {}, currency: "USD", lang: "en", sound: true, current: "main", view: "jar", openRow: null, showAll: false, repMonth: "", repOpen: null };
   const SYM = { USD: "$", ILS: "₪" };
   const MAX = 100000000000;
 
   // Categories, modeled on the November budget sheet: Needs vs Wants.
   const CATS = [
-    { id: "housing", name: "Housing & rent", g: "need", ic: "🏠" },
-    { id: "bills", name: "Bills & subscriptions", g: "need", ic: "📱" },
-    { id: "grocery", name: "Groceries", g: "need", ic: "🛒" },
-    { id: "health", name: "Health & fitness", g: "need", ic: "💪" },
-    { id: "transport", name: "Transport & parking", g: "need", ic: "🛴" },
-    { id: "needother", name: "Other needs", g: "need", ic: "🧾" },
-    { id: "eating", name: "Restaurants", g: "want", ic: "🍽️" },
-    { id: "coffee", name: "Coffee & treats", g: "want", ic: "☕" },
-    { id: "delivery", name: "Delivery", g: "want", ic: "🛵" },
-    { id: "nightout", name: "Nights out", g: "want", ic: "🍻" },
-    { id: "fun", name: "Fun & activities", g: "want", ic: "🎨" },
-    { id: "travel", name: "Travel", g: "want", ic: "✈️" },
-    { id: "shopping", name: "Shopping", g: "want", ic: "🛍️" },
-    { id: "learning", name: "Learning & tools", g: "want", ic: "📚" }
+    { id: "housing", he: "דיור ושכירות", name: "Housing & rent", g: "need", ic: "🏠" },
+    { id: "bills", he: "חשבונות ומנויים", name: "Bills & subscriptions", g: "need", ic: "📱" },
+    { id: "grocery", he: "סופר ומכולת", name: "Groceries", g: "need", ic: "🛒" },
+    { id: "health", he: "בריאות וכושר", name: "Health & fitness", g: "need", ic: "💪" },
+    { id: "transport", he: "תחבורה וחניה", name: "Transport & parking", g: "need", ic: "🛴" },
+    { id: "needother", he: "צרכים אחרים", name: "Other needs", g: "need", ic: "🧾" },
+    { id: "eating", he: "מסעדות", name: "Restaurants", g: "want", ic: "🍽️" },
+    { id: "coffee", he: "קפה ופינוקים", name: "Coffee & treats", g: "want", ic: "☕" },
+    { id: "delivery", he: "משלוחים", name: "Delivery", g: "want", ic: "🛵" },
+    { id: "nightout", he: "בילויים", name: "Nights out", g: "want", ic: "🍻" },
+    { id: "fun", he: "פנאי ופעילויות", name: "Fun & activities", g: "want", ic: "🎨" },
+    { id: "travel", he: "טיולים ונסיעות", name: "Travel", g: "want", ic: "✈️" },
+    { id: "shopping", he: "קניות", name: "Shopping", g: "want", ic: "🛍️" },
+    { id: "learning", he: "לימודים וכלים", name: "Learning & tools", g: "want", ic: "📚" }
   ];
   const INCATS = [
-    { id: "salary", name: "Salary", g: "in", ic: "💼" },
-    { id: "gigs", name: "Side gigs", g: "in", ic: "🚲" },
-    { id: "gift", name: "Gift", g: "in", ic: "🎁" },
-    { id: "otherin", name: "Other", g: "in", ic: "➕" }
+    { id: "salary", he: "משכורת", name: "Salary", g: "in", ic: "💼" },
+    { id: "gigs", he: "עבודות צד", name: "Side gigs", g: "in", ic: "🚲" },
+    { id: "gift", he: "מתנה", name: "Gift", g: "in", ic: "🎁" },
+    { id: "otherin", he: "אחר", name: "Other", g: "in", ic: "➕" }
   ];
   const CAT = {}; CATS.concat(INCATS).forEach(c => CAT[c.id] = c);
   const KEYWORDS = [
@@ -763,7 +784,150 @@ select { width: 100%; border: 1.5px solid var(--line); border-radius: 14px; back
   ];
   const INKEYWORDS = [["salary", /salary|paycheck|pay ?check|restaurant|wage|משכורת/i], ["gigs", /wolt|tips|shift|gig|delivery/i], ["gift", /gift|birthday|מתנה/i]];
 
+  // Hebrew strings, keyed by the English text. {0}, {1}… are filled in at run time.
+  const HE = {
+    // static screens
+    "Open menu": "פתיחת תפריט", "Main jar": "צנצנת ראשית", "Savings Jar": "צנצנת חיסכון", "Total saved": "סה״כ נחסך",
+    "Take money from main jar": "לקחת כסף מהצנצנת הראשית", "Money you add here is moved out of your main jar.": "כסף שתוסיף כאן יועבר מהצנצנת הראשית.",
+    "Add income": "הוספת הכנסה", "Add expense": "הוספת הוצאה", "History": "היסטוריה", "Edit this jar": "עריכת הצנצנת",
+    "Recurring": "קבועים", "Add a recurring expense": "הוספת הוצאה קבועה", "Add recurring income": "הוספת הכנסה קבועה",
+    "Recurring items add themselves on their date each time you open the app. Mark any expense as recurring when you add it, or edit an old one.": "תשלומים קבועים נרשמים לבד בתאריך שלהם בכל פעם שפותחים את האפליקציה. אפשר לסמן כל הוצאה כקבועה כשמוסיפים אותה.",
+    "Insights": "תובנות",
+    "Your phone reads your history and looks for patterns: spending pace, categories that jumped, small buys that add up, weekends, cash dips before payday, and how you're doing against your goal. It all runs on this phone. For a deeper read, tap": "הטלפון קורא את ההיסטוריה שלך ומחפש דפוסים: קצב הוצאות, קטגוריות שקפצו, קניות קטנות שמצטברות, סופי שבוע, ירידה ביתרה לפני המשכורת, ואיך אתה עומד ביעד. הכול רץ על הטלפון הזה. לניתוח מעמיק יותר, לחץ על",
+    "Ask Claude": "שאל את Claude", "to send a summary to your Claude chat.": "כדי לשלוח סיכום לצ׳אט שלך עם Claude.",
+    "Ask Claude about my spending": "לשאול את Claude על ההוצאות שלי",
+    "This copies a short summary (totals by category, recurring items, goal) and opens Claude with it. Nothing is sent until you tap.": "זה מעתיק סיכום קצר (סכומים לפי קטגוריה, תשלומים קבועים, יעד) ופותח את Claude איתו. שום דבר לא נשלח עד שלוחצים.",
+    "Monthly report": "דוח חודשי", "Previous month": "חודש קודם", "Next month": "חודש הבא", "Save as PDF": "שמירה כ־PDF", "Open PDF": "פתיחת ה־PDF",
+    "Tap a category to see what's in it and set a monthly limit. Limits show up as Goal and Left to spend in the PDF.": "לחץ על קטגוריה כדי לראות מה יש בה ולקבוע תקרה חודשית. התקרות מופיעות בדוח כ״יעד״ ו״נשאר להוציא״.",
+    "Saved on this phone.": "נשמר בטלפון הזה.", "Savings": "חיסכון", "Budgets": "תקציבים", "New jar or budget": "צנצנת או תקציב חדש",
+    "Reports": "דוחות", "Settings": "הגדרות", "Version": "גרסה", "· Saved on this phone": "· נשמר בטלפון הזה",
+    "Type": "סוג", "Money in": "כסף נכנס", "Money out": "כסף יוצא", "Amount": "סכום", "What was it? (optional)": "על מה? (לא חובה)",
+    "Paycheck, groceries, gas…": "משכורת, סופר, דלק…", "Category": "קטגוריה", "Repeats": "חוזר", "Once": "פעם אחת", "Weekly": "שבועי", "Monthly": "חודשי", "Yearly": "שנתי",
+    "Date": "תאריך", "First date": "תאריך ראשון", "Save income": "שמירת הכנסה", "Delete": "מחיקה", "Cancel": "ביטול",
+    "Language": "שפה", "Currency": "מטבע", "$ Dollars": "$ דולרים", "₪ Shekels": "₪ שקלים", "Coin sound": "צליל מטבעות", "On": "פועל", "Off": "כבוי",
+    "Main jar goal": "יעד הצנצנת הראשית", "Reach it by (optional)": "להגיע אליו עד (לא חובה)", "Save": "שמירה",
+    "Your entries are saved on this phone only. If you don't hear the coin sound, check that your phone isn't on silent.": "הרשומות נשמרות רק בטלפון הזה. אם לא שומעים את צליל המטבעות, בדוק שהטלפון לא על שקט.",
+    "Close": "סגירה", "New jar": "צנצנת חדשה", "New budget": "תקציב חדש", "This is a budget": "זה תקציב", "Off: a jar you fill up to save for something.": "כבוי: צנצנת שממלאים כדי לחסוך למשהו.",
+    "Name": "שם", "Vacation, new phone, car…": "חופשה, טלפון חדש, רכב…", "Goal": "יעד", "Category for spending here": "קטגוריה להוצאות כאן",
+    "Resets every month": "מתאפס כל חודש", "Starts empty again each month.": "מתחיל ריק מחדש כל חודש.", "Reset on": "מתאפס ב־",
+    "Leftover goes back to main jar": "היתרה חוזרת לצנצנת הראשית", "Off: whatever is left just leaves this jar when it resets.": "כבוי: מה שנשאר פשוט יוצא מהצנצנת כשהיא מתאפסת.",
+    "Create jar": "יצירת צנצנת", "Create budget": "יצירת תקציב", "Delete this jar": "מחיקת הצנצנת", "Delete this budget": "מחיקת התקציב",
+    "Delete this jar and its history?": "למחוק את הצנצנת ואת ההיסטוריה שלה?", "Keep it": "להשאיר", "Delete jar": "מחיקה",
+    "Recurring item": "תשלום קבוע", "Amount each time": "סכום בכל פעם", "Active": "פעיל", "Turn off to pause it without deleting.": "כבה כדי להשהות בלי למחוק.",
+    "Save changes": "שמירת שינויים", "Stop repeating": "הפסקת החזרה", "Changes apply to future dates. Past entries stay in your history.": "השינויים חלים על תאריכים עתידיים. רשומות קודמות נשארות בהיסטוריה.",
+    "Monthly limit": "תקרה חודשית", "Most I want to spend here each month": "הכי הרבה שאני רוצה להוציא כאן בחודש", "Save limit": "שמירת תקרה", "No limit": "בלי תקרה",
+    "Link to main jar": "קישור לצנצנת הראשית", "Goal progress": "התקדמות ליעד", "Budget left": "נשאר בתקציב", "Menu": "תפריט",
+    // jar & budget view
+    "Tools": "כלים", "Budget": "תקציב", "Monthly jar": "צנצנת חודשית", "Side jar": "צנצנת צד", "Edit this budget": "עריכת התקציב",
+    "Count spending in main jar": "לספור הוצאות בצנצנת הראשית",
+    "On: what you spend here also comes off your main jar total.": "פועל: מה שמוציאים כאן יורד גם מהצנצנת הראשית.",
+    "Off: spending here is tracked only in this budget.": "כבוי: ההוצאות כאן נספרות רק בתקציב הזה.",
+    "On: money you add here is moved out of your main jar.": "פועל: כסף שתוסיף כאן יועבר מהצנצנת הראשית.",
+    "Off: money you add here is new money and your main jar stays the same.": "כבוי: כסף שתוסיף כאן הוא כסף חדש, והצנצנת הראשית לא משתנה.",
+    "Left to spend": "נשאר להוציא", "Top up": "הגדלה", "Log spending": "רישום הוצאה", "{0} spent of {1}": "הוצאו {0} מתוך {1}",
+    "In this jar this month": "בצנצנת החודש", "In this jar": "בצנצנת", "Add money": "הוספת כסף", "Spend from jar": "הוצאה מהצנצנת",
+    "{0} in · {1} out": "{0} נכנס · {1} יצא", "empties {0}": "מתרוקנת {0}", "You're {0} in the minus": "אתה במינוס של {0}",
+    "Goal reached. Nice work!": "הגעת ליעד. כל הכבוד!", "{0} to go": "עוד {0}", "This month": "החודש",
+    "{0}% left": "נשאר {0}%", "Burned out. {0} over budget.": "הנר כבה. חריגה של {0}.", "Burned out. Nothing left.": "הנר כבה. לא נשאר כלום.",
+    "{0} a day for 1 day": "{0} ליום, ליום אחד", "{0} a day for {1} days": "{0} ליום, ל־{1} ימים",
+    "Burning fast. At this pace it runs out {0}.": "נשרף מהר. בקצב הזה ייגמר ב־{0}.", "On pace. Keep the flame small.": "בקצב טוב. לשמור על להבה קטנה.",
+    "{0} of {1}": "{0} מתוך {1}", "of": "מתוך", "Relights {0} with {1}": "נדלק מחדש ב־{0} עם {1}", "One-time budget": "תקציב חד־פעמי",
+    "Spent": "הוצאה", "Expense": "הוצאה", "Added": "נוסף", "Income": "הכנסה", "from main jar": "מהצנצנת הראשית", "new money": "כסף חדש", "repeats": "חוזר",
+    "1 entry": "רשומה אחת", "{0} entries": "{0} רשומות", "Show all {0}": "להציג את כל ה־{0}", "Earlier months": "חודשים קודמים",
+    "Nothing spent yet. Tap Log spending each time you pay, and watch the candle.": "עוד לא הוצאת כלום. לחץ ״רישום הוצאה״ בכל פעם שאתה משלם, ותראה את הנר.",
+    "Empty for this month. Tap Add money to fill it.": "ריקה החודש. לחץ ״הוספת כסף״ כדי למלא.",
+    "This jar is empty. Tap Add money to put something in it.": "הצנצנת ריקה. לחץ ״הוספת כסף״ כדי לשים בה משהו.",
+    "Nothing here yet. Tap Add income when you get paid and Add expense when you spend, and your total updates right away.": "עוד אין כאן כלום. לחץ ״הוספת הכנסה״ כשמקבלים כסף ו״הוספת הוצאה״ כשמוציאים, והסכום מתעדכן מיד.",
+    "{0} of {1} spent": "הוצאו {0} מתוך {1}", "✓ under": "✓ בתקציב", "✗ over": "✗ חריגה", "{0} back": "{0} חזר", "{0} left": "נשארו {0}",
+    "Moved to {0}": "הועבר אל {0}", "Leftover back from {0}": "יתרה שחזרה מ־{0}", "Today": "היום",
+    // recurring
+    "Every {0}": "כל {0}", "Every year on {0}": "כל שנה ב־{0}", "Every month on the {0}": "כל חודש ב־{0}",
+    "Going out each month": "יוצא כל חודש", "Coming in each month": "נכנס כל חודש", "{0} a year": "{0} בשנה", "Left after repeats: {0}": "נשאר אחרי הקבועים: {0}",
+    "Add your salary to see what's left": "הוסף משכורת כדי לראות מה נשאר",
+    "No recurring items yet. Add rent, phone, gym, subscriptions and your salary once, and they'll log themselves every month.": "עוד אין תשלומים קבועים. הוסף פעם אחת שכר דירה, טלפון, חדר כושר, מנויים ומשכורת, והם יירשמו לבד כל חודש.",
+    "paused": "מושהה", "next {0}": "הבא {0}", "No category": "בלי קטגוריה", "Needs": "צרכים", "Wants": "רצונות",
+    "Recurring expense": "הוצאה קבועה", "Recurring income": "הכנסה קבועה", "Started {0}.": "התחיל ב־{0}.", "Started {0}, next on {1}.": "התחיל ב־{0}, הבא ב־{1}.",
+    "Enter an amount above {0}0.": "הכנס סכום גדול מ־{0}0.",
+    // report
+    "Last month {0}": "חודש שעבר {0}", "Kept (money in minus spent)": "נשאר (הכנסות פחות הוצאות)", "Where the money went": "לאן הלך הכסף", "Kept": "נשאר",
+    "A common rule of thumb is 50% needs, 30% wants, 20% saved.": "כלל אצבע נפוץ: 50% צרכים, 30% רצונות, 20% חיסכון.",
+    "Log income this month to see shares of what you earn.": "רשום הכנסות החודש כדי לראות אחוזים מההכנסה.",
+    "Not categorized": "ללא קטגוריה", "✗ {0} over {1}": "✗ חריגה של {0} מתוך {1}", "✓ {0} left of {1}": "✓ נשארו {0} מתוך {1}",
+    "No description": "ללא תיאור", "Nothing this month.": "כלום החודש.", "Change limit": "שינוי תקרה", "Set a monthly limit": "קביעת תקרה חודשית",
+    "No needs logged in {0}.": "לא נרשמו צרכים ב־{0}.", "No wants logged in {0}.": "לא נרשמו רצונות ב־{0}.",
+    "{0} expenses have no category. Tap one in your history to pick one, so the report is more accurate.": "ל־{0} הוצאות אין קטגוריה. לחץ עליהן בהיסטוריה כדי לבחור, כך הדוח יהיה מדויק יותר.",
+    "Limit for {0}": "תקרה ל{0}", "PDF ready · tap to save or share": "ה־PDF מוכן · לחץ לשמירה או שיתוף", "Making your PDF…": "מכין את ה־PDF…",
+    "Couldn't make the PDF. Check your connection and try again.": "לא הצלחתי ליצור PDF. בדוק את החיבור ונסה שוב.",
+    "Budget report · {0}": "דוח תקציב · {0}", "Budget report {0}": "דוח תקציב {0}", "Budget report · {0} (continued)": "דוח תקציב · {0} (המשך)",
+    "From Savings Jar · made {0} · amounts in {1}": "מצנצנת חיסכון · נוצר {0} · סכומים ב־{1}",
+    "Description": "תיאור", "Last month": "חודש שעבר", "Goal achievement": "עמידה ביעד", "Nothing this month": "כלום החודש", "Total": "סה״כ",
+    "Needs total": "סה״כ צרכים", "Wants total": "סה״כ רצונות", "Monthly total": "סה״כ חודשי", "Total in": "סה״כ הכנסות", "Page {0} of {1}": "עמוד {0} מתוך {1}",
+    // insights
+    "Not enough history yet": "עוד אין מספיק היסטוריה",
+    "Log your spending for a week or two, with categories, and this page will start spotting patterns. Recurring items (rent, salary, phone) help a lot, so add those first.": "רשום הוצאות שבוע־שבועיים, עם קטגוריות, והעמוד הזה יתחיל לזהות דפוסים. תשלומים קבועים (שכר דירה, משכורת, טלפון) עוזרים מאוד, אז כדאי להתחיל בהם.",
+    "Add recurring items": "הוספת תשלומים קבועים", "You're spending faster than last month": "אתה מוציא מהר יותר מבחודש שעבר",
+    "By the {0} you've spent {1}, vs {2} by the same day last month. At this rate the month ends around {3}.": "עד ה־{0} לחודש הוצאת {1}, לעומת {2} עד אותו יום בחודש שעבר. בקצב הזה החודש ייגמר בסביבות {3}.",
+    "Spending is calmer than last month": "ההוצאות רגועות יותר מבחודש שעבר",
+    "So far {0} this month, vs {1} by the same day last month. Keep it up.": "עד עכשיו {0} החודש, לעומת {1} עד אותו יום בחודש שעבר. ככה ממשיכים.",
+    "{0} is up this month": "{0} עלה החודש",
+    "{0} so far, vs {1} by this point last month. Want a budget for it so you see it burning down?": "{0} עד עכשיו, לעומת {1} באותה נקודה בחודש שעבר. רוצה תקציב בשבילו, כדי לראות אותו נשרף?",
+    "Make a {0} budget": "יצירת תקציב ל{0}", "Wants took {0}% of your income in {1}": "רצונות לקחו {0}% מההכנסה ב־{1}",
+    "The usual guide is 30%. Bringing wants down to 30% would have kept another {0} that month.": "ההמלצה המקובלת היא 30%. הורדה ל־30% הייתה משאירה עוד {0} באותו חודש.",
+    "You kept {0}% of your income in {1}": "שמרת {0}% מההכנסה ב־{1}", "That beats the 20% rule of thumb. Nice.": "זה יותר מכלל ה־20%. יפה.",
+    "Aiming for 20% means keeping about {0} a month.": "יעד של 20% אומר לשמור בערך {0} בחודש.",
+    "Small buys add up: {0}": "קניות קטנות מצטברות: {0}",
+    "{0} times in the last 30 days, {1} total. Cutting it in half keeps about {2} a month": "{0} פעמים ב־30 הימים האחרונים, {1} בסך הכול. חיתוך בחצי ישאיר בערך {2} בחודש",
+    ", or {0} by your goal date.": ", או {0} עד תאריך היעד.",
+    "Weekends cost you {0}× more per day": "סופי השבוע עולים לך פי {0} ליום",
+    "Fridays and Saturdays average {0} a day vs {1} on other days. Setting a weekend amount before Friday helps.": "בשישי ושבת יוצא בממוצע {0} ליום, לעומת {1} בשאר הימים. כדאי לקבוע סכום לסוף השבוע לפני שישי.",
+    "Heads up: you may dip to {0} around {1}": "שים לב: היתרה עלולה לרדת ל־{0} בסביבות {1}",
+    "That's from your recurring items alone, before everyday spending.": "זה רק מהתשלומים הקבועים, לפני הוצאות יומיומיות.",
+    "{0} lands {1}.": "{0} נכנס ב־{1}.", "Keeping spending light until then avoids card interest.": "הוצאות קלות עד אז יחסכו ריבית בכרטיס.",
+    "No cash dip ahead from your recurring items": "אין ירידה צפויה ביתרה מהתשלומים הקבועים",
+    "Lowest point in the next 45 days is about {0} on {1}, before day-to-day spending.": "הנקודה הנמוכה ב־45 הימים הקרובים היא בערך {0} ב־{1}, לפני הוצאות יומיומיות.",
+    "You have {0} smaller repeating payments": "יש לך {0} תשלומים קבועים קטנים",
+    "Together {0} a month ({1} a year). Worth checking if you still use all of them.": "ביחד {0} בחודש ({1} בשנה). כדאי לבדוק אם אתה עדיין משתמש בכולם.",
+    "See recurring": "לתשלומים הקבועים", "Repeating costs: {0} a month": "הוצאות קבועות: {0} בחודש", "That's {0} a year before anything else.": "זה {0} בשנה לפני כל דבר אחר.",
+    "Add your recurring items": "הוסף את התשלומים הקבועים", "Rent, salary, phone and subscriptions let me forecast cash dips before payday.": "שכר דירה, משכורת, טלפון ומנויים יעזרו לי לחזות ירידה ביתרה לפני המשכורת.",
+    "Add recurring": "הוספת קבוע", "{0} budget is burned out": "התקציב {0} כבה",
+    "You're {0} over, with {1} days until it relights.": "חרגת ב־{0}, ונשארו {1} ימים עד שיידלק מחדש.", "{0} is burning fast": "{0} נשרף מהר",
+    "{0}% used with {1}% of the month gone. At this pace it runs out {2}. Try {3} a day.": "נוצלו {0}% כשעברו {1}% מהחודש. בקצב הזה ייגמר ב־{2}. נסה {3} ליום.",
+    "To reach {0} by {1} you need about {2} a month for {3} months.": "כדי להגיע ל־{0} עד {1} צריך בערך {2} בחודש במשך {3} חודשים.",
+    "Lately you've kept about {0} a month.": "לאחרונה שמרת בערך {0} בחודש.", "You're on track for your goal": "אתה בדרך ליעד",
+    "Your goal needs {0} more a month": "היעד דורש עוד {0} בחודש", "Your goal pace": "הקצב ליעד", "Set a goal date": "קבע תאריך יעד",
+    "Add a date in Settings and I'll tell you how much to keep each month.": "הוסף תאריך בהגדרות ואגיד לך כמה לשמור כל חודש.", "Open Settings": "פתיחת הגדרות",
+    "{0} recent expenses have no category": "ל־{0} הוצאות אחרונות אין קטגוריה",
+    "Tap them in your history and pick one. Categories make the report and these insights much sharper. New entries get a category guessed from the name.": "לחץ עליהן בהיסטוריה ובחר קטגוריה. קטגוריות הופכות את הדוח והתובנות להרבה יותר מדויקים. לרשומות חדשות הקטגוריה מנוחשת לפי השם.",
+    "Biggest want this month: {0}": "הרצון הכי גדול החודש: {0}", "{0} on {1}.": "{0} ב־{1}.",
+    "Opened Claude with your summary. It's also copied, so you can paste it if the box is empty.": "Claude נפתח עם הסיכום. הוא גם הועתק, אז אפשר להדביק אם התיבה ריקה.",
+    // entry sheet
+    "Spending": "הוצאה", "Edit money in": "עריכת הכנסה", "Edit expense": "עריכת הוצאה", "Top up {0}": "הגדלת {0}", "Spend from {0}": "הוצאה מ{0}", "Add to {0}": "הוספה ל{0}",
+    "Add to budget": "הוספה לתקציב", "Save spending": "שמירת הוצאה", "Save expense": "שמירת הוצאה",
+    "Top-ups raise this month's budget. They don't move money.": "הגדלה מעלה את התקציב של החודש. היא לא מעבירה כסף.",
+    "This will be taken out of your main jar.": "זה יילקח מהצנצנת הראשית.", "This counts as new money. Your main jar stays the same.": "זה נחשב כסף חדש. הצנצנת הראשית לא משתנה.",
+    "Paycheck, Wolt shift, gift…": "משכורת, משמרת וולט, מתנה…", "Groceries, coffee, rent…": "סופר, קפה, שכר דירה…", "Delete this entry": "מחיקת הרשומה", "Tap again to delete": "לחץ שוב כדי למחוק",
+    "This repeats ({0}). Change or stop it under Recurring.": "זה חוזר ({0}). אפשר לשנות או לעצור תחת ״קבועים״.",
+    "Enter an amount above {0}0, like 25 or 1200.50.": "הכנס סכום גדול מ־{0}0, למשל 25 או 1200.50.", "That amount is too large. Check the number and try again.": "הסכום גדול מדי. בדוק ונסה שוב.",
+    "Saved. It starts on {0}.": "נשמר. מתחיל ב־{0}.", "Enter a goal above {0}0, like 50000.": "הכנס יעד גדול מ־{0}0, למשל 50000.",
+    // jar sheet
+    "The {0} of each month": "ב־{0} בכל חודש", "The last day of each month": "ביום האחרון של כל חודש",
+    "On: money to spend, shown as a candle that burns down as you spend. When it's gone, it's gone.": "פועל: כסף להוצאה, שמוצג כנר שנשרף ככל שמוציאים. כשהוא נגמר, הוא נגמר.",
+    "Amount for each month": "סכום לכל חודש", "Total to spend": "סה״כ להוצאה", "Groceries, eating out, Zanzibar trip…": "סופר, מסעדות, טיול לזנזיבר…",
+    "The candle relights with the full amount each month.": "הנר נדלק מחדש עם הסכום המלא כל חודש.", "Starts empty again each month, like an allowance.": "מתחילה ריקה כל חודש, כמו דמי כיס.",
+    "Edit {0}": "עריכת {0}", "Give the budget a name, like Groceries.": "תן לתקציב שם, למשל סופר.", "Give the jar a name, like Vacation.": "תן לצנצנת שם, למשל חופשה.",
+    "Enter an amount above {0}0, like 2000.": "הכנס סכום גדול מ־{0}0, למשל 2000.", "Delete {0} and its history?": "למחוק את {0} ואת ההיסטוריה?",
+    "The {0} you moved from your main jar goes back to it.": "ה־{0} שהעברת מהצנצנת הראשית יחזרו אליה.",
+    "Spending logged here will no longer count in your main jar.": "הוצאות שנרשמו כאן כבר לא ייספרו בצנצנת הראשית."
+  };
   const $ = (id) => document.getElementById(id);
+  // ---- language ----
+  const he = () => state.lang === "he";
+  const LOC = () => he() ? "he-IL" : "en-US";
+  const tr = (en) => he() && HE[en] != null ? HE[en] : en;
+  const t = (en, ...a) => tr(en).replace(/\{(\d)\}/g, (m, i) => a[i] == null ? "" : a[i]);
+  const catName = (c) => c ? (he() && c.he ? c.he : c.name) : "";
+  let isoOff = false;
+  const iso2 = (s) => he() && !isoOff ? "\u2066" + s + "\u2069" : s; // keep amounts readable inside Hebrew sentences
   const h = (tag, props, ...kids) => {
     const el = document.createElement(tag);
     if (props) for (const k in props) {
@@ -778,9 +942,9 @@ select { width: 100%; border: 1.5px solid var(--line); border-radius: 14px; back
   };
   const fmt = (c, dec) => {
     const n = c / 100;
-    return n.toLocaleString("en-US", { style: "currency", currency: state.currency, minimumFractionDigits: (dec || !Number.isInteger(n)) ? 2 : 0, maximumFractionDigits: 2 });
+    return iso2(n.toLocaleString("en-US", { style: "currency", currency: state.currency, minimumFractionDigits: (dec || !Number.isInteger(n)) ? 2 : 0, maximumFractionDigits: 2 }));
   };
-  const fmt0 = (c) => (c / 100).toLocaleString("en-US", { style: "currency", currency: state.currency, maximumFractionDigits: 0 });
+  const fmt0 = (c) => iso2((c / 100).toLocaleString("en-US", { style: "currency", currency: state.currency, maximumFractionDigits: 0 }));
   const parseMoney = (s) => { const v = parseFloat(String(s).replace(/[^0-9.]/g, "")); return isFinite(v) ? Math.round(v * 100) : NaN; };
   const pad = (n) => String(n).padStart(2, "0");
   const iso = (d) => d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
@@ -794,9 +958,9 @@ select { width: 100%; border: 1.5px solid var(--line); border-radius: 14px; back
     return iso(new Date(y, m, Math.min(day || d.getDate(), dim(y, m))));
   };
   const monthKey = (s) => s.slice(0, 7);
-  const monthName = (key, short) => { const [y, m] = key.split("-").map(Number); return new Date(y, m - 1, 1).toLocaleDateString("en-US", { month: short ? "short" : "long", year: "numeric" }); };
+  const monthName = (key, short) => { const [y, m] = key.split("-").map(Number); return new Date(y, m - 1, 1).toLocaleDateString(LOC(), { month: short ? "short" : "long", year: "numeric" }); };
   const shiftMonth = (key, k) => addMonths(key + "-01", k).slice(0, 7);
-  const ord = (n) => n + (n % 10 === 1 && n !== 11 ? "st" : n % 10 === 2 && n !== 12 ? "nd" : n % 10 === 3 && n !== 13 ? "rd" : "th");
+  const ord = (n) => he() ? String(n) : n + (n % 10 === 1 && n !== 11 ? "st" : n % 10 === 2 && n !== 12 ? "nd" : n % 10 === 3 && n !== 13 ? "rd" : "th");
   const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   const reduceMotion = () => window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const validEntry = (e) => e && typeof e.amount === "number" && e.amount > 0;
@@ -811,6 +975,7 @@ select { width: 100%; border: 1.5px solid var(--line); border-radius: 14px; back
         if (typeof d.goal === "number" && d.goal > 0) state.goal = d.goal;
         if (typeof d.goalDate === "string") state.goalDate = d.goalDate;
         if (d.currency === "USD" || d.currency === "ILS") state.currency = d.currency;
+        if (d.lang === "he" || d.lang === "en") state.lang = d.lang;
         if (typeof d.sound === "boolean") state.sound = d.sound;
         if (Array.isArray(d.entries)) state.entries = d.entries.filter(validEntry);
         if (Array.isArray(d.jars)) state.jars = d.jars.filter(j => j && j.id && typeof j.name === "string").map(j => ({
@@ -837,7 +1002,7 @@ select { width: 100%; border: 1.5px solid var(--line); border-radius: 14px; back
     state.autoCat = true; saveLocal();
   }
   function saveLocal() {
-    try { localStorage.setItem(LS, JSON.stringify({ autoCat: !!state.autoCat, goal: state.goal, goalDate: state.goalDate, currency: state.currency, sound: state.sound, entries: state.entries, jars: state.jars, recurring: state.recurring, limits: state.limits })); } catch (e) {}
+    try { localStorage.setItem(LS, JSON.stringify({ autoCat: !!state.autoCat, lang: state.lang, goal: state.goal, goalDate: state.goalDate, currency: state.currency, sound: state.sound, entries: state.entries, jars: state.jars, recurring: state.recurring, limits: state.limits })); } catch (e) {}
   }
 
   // ---- periods (monthly reset) ----
@@ -877,14 +1042,14 @@ select { width: 100%; border: 1.5px solid var(--line); border-radius: 14px; back
     for (const j of state.jars) {
       if (j.kind === "budget") {
         if (j.fromMain) for (const e of j.entries) if (e.type === "out")
-          rows.push({ id: "bd-" + e.id, type: "out", amount: e.amount, note: (e.note || "Spent") + " · " + j.name, date: e.date, at: e.at, link: j.id, cat: e.cat || j.cat });
+          rows.push({ id: "bd-" + e.id, type: "out", amount: e.amount, note: (e.note || tr("Spent")) + " · " + j.name, date: e.date, at: e.at, link: j.id, cat: e.cat || j.cat });
         continue;
       }
       for (const e of j.entries) if (e.type === "in" && e.fromMain)
-        rows.push({ id: "mv-" + e.id, type: "out", amount: e.amount, note: "Moved to " + j.name, date: e.date, at: e.at, link: j.id, transfer: true });
+        rows.push({ id: "mv-" + e.id, type: "out", amount: e.amount, note: t("Moved to {0}", j.name), date: e.date, at: e.at, link: j.id, transfer: true });
       if (j.reset && j.fromMain && j.leftover) for (const p of jarState(j).past) {
         const left = p.inc - p.out;
-        if (left > 0) rows.push({ id: "lo-" + j.id + p.start, type: "in", amount: left, note: "Leftover back from " + j.name, date: p.next, at: 0, link: j.id, transfer: true });
+        if (left > 0) rows.push({ id: "lo-" + j.id + p.start, type: "in", amount: left, note: t("Leftover back from {0}", j.name), date: p.next, at: 0, link: j.id, transfer: true });
       }
     }
     return rows;
@@ -948,14 +1113,15 @@ select { width: 100%; border: 1.5px solid var(--line); border-radius: 14px; back
   const monthlyEq = (r) => r.freq === "week" ? r.amount * 52 / 12 : r.freq === "year" ? r.amount / 12 : r.amount;
   function freqText(r) {
     const d = pdate(r.anchor);
-    if (r.freq === "week") return "Every " + d.toLocaleDateString("en-US", { weekday: "long" });
-    if (r.freq === "year") return "Every year on " + d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
-    return "Every month on the " + ord(d.getDate());
+    if (r.freq === "week") return t("Every {0}", d.toLocaleDateString(LOC(), { weekday: "long" }));
+    if (r.freq === "year") return t("Every year on {0}", d.toLocaleDateString(LOC(), { month: "short", day: "numeric" }));
+    return t("Every month on the {0}", ord(d.getDate()));
   }
 
   // ---- render ----
   function render() {
     document.querySelectorAll(".cur-sym").forEach(el => { el.textContent = SYM[state.currency]; });
+    applyLang();
     $("cur-usd").setAttribute("aria-pressed", String(state.currency === "USD"));
     $("cur-ils").setAttribute("aria-pressed", String(state.currency === "ILS"));
     $("snd-on").setAttribute("aria-pressed", String(state.sound));
@@ -966,7 +1132,7 @@ select { width: 100%; border: 1.5px solid var(--line); border-radius: 14px; back
     if (state.view === "jar") renderJar();
     else {
       const titles = { recurring: ["Tools", "Recurring"], insights: ["Tools", "Insights"], report: ["Tools", "Reports"] };
-      $("jar-kind").textContent = titles[state.view][0]; $("jar-title").textContent = titles[state.view][1];
+      $("jar-kind").textContent = tr(titles[state.view][0]); $("jar-title").textContent = tr(titles[state.view][1]);
       if (state.view === "recurring") renderRecurring();
       if (state.view === "insights") renderInsights();
       if (state.view === "report") renderReport();
@@ -982,21 +1148,21 @@ select { width: 100%; border: 1.5px solid var(--line); border-radius: 14px; back
     const { inc, out } = totals(rows);
     const bal = jar ? st.bal : inc - out;
 
-    $("jar-kind").textContent = jar ? (isBudget ? "Budget" : (jar.reset ? "Monthly jar" : "Side jar")) : "Main jar";
-    $("jar-title").textContent = jar ? jar.name : "Savings Jar";
+    $("jar-kind").textContent = tr(jar ? (isBudget ? "Budget" : (jar.reset ? "Monthly jar" : "Side jar")) : "Main jar");
+    $("jar-title").textContent = jar ? jar.name : tr("Savings Jar");
     $("goal-card").hidden = !!isBudget;
     $("budget-card").hidden = !isBudget;
     $("link-card").hidden = !jar;
     $("jar-tools").hidden = !jar;
-    $("edit-jar").textContent = isBudget ? "Edit this budget" : "Edit this jar";
+    $("edit-jar").textContent = tr(isBudget ? "Edit this budget" : "Edit this jar");
     if (jar) {
       $("from-main").checked = jar.fromMain;
       if (isBudget) {
-        $("link-title").textContent = "Count spending in main jar";
-        $("link-help").textContent = jar.fromMain ? "On: what you spend here also comes off your main jar total." : "Off: spending here is tracked only in this budget.";
+        $("link-title").textContent = tr("Count spending in main jar");
+        $("link-help").textContent = tr(jar.fromMain ? "On: what you spend here also comes off your main jar total." : "Off: spending here is tracked only in this budget.");
       } else {
-        $("link-title").textContent = "Take money from main jar";
-        $("link-help").textContent = jar.fromMain ? "On: money you add here is moved out of your main jar." : "Off: money you add here is new money and your main jar stays the same.";
+        $("link-title").textContent = tr("Take money from main jar");
+        $("link-help").textContent = tr(jar.fromMain ? "On: money you add here is moved out of your main jar." : "Off: money you add here is new money and your main jar stays the same.");
       }
     }
 
@@ -1004,16 +1170,16 @@ select { width: 100%; border: 1.5px solid var(--line); border-radius: 14px; back
     $("balance").classList.toggle("neg", bal < 0);
 
     if (isBudget) {
-      $("bal-label").textContent = "Left to spend";
-      $("add-in-label").textContent = "Top up";
-      $("add-out-label").textContent = "Log spending";
-      $("sub").textContent = fmt(st.out) + " spent of " + fmt(st.limit);
+      $("bal-label").textContent = tr("Left to spend");
+      $("add-in-label").textContent = tr("Top up");
+      $("add-out-label").textContent = tr("Log spending");
+      $("sub").textContent = t("{0} spent of {1}", fmt(st.out), fmt(st.limit));
       renderCandle(jar, st);
     } else {
-      $("bal-label").textContent = jar ? (jar.reset ? "In this jar this month" : "In this jar") : "Total saved";
-      $("add-in-label").textContent = jar ? "Add money" : "Add income";
-      $("add-out-label").textContent = jar ? "Spend from jar" : "Add expense";
-      $("sub").textContent = fmt(inc) + " in · " + fmt(out) + " out" + (jar && jar.reset ? " · empties " + prettyDate(st.period.next) : "");
+      $("bal-label").textContent = tr(jar ? (jar.reset ? "In this jar this month" : "In this jar") : "Total saved");
+      $("add-in-label").textContent = tr(jar ? "Add money" : "Add income");
+      $("add-out-label").textContent = tr(jar ? "Spend from jar" : "Add expense");
+      $("sub").textContent = t("{0} in · {1} out", fmt(inc), fmt(out)) + (jar && jar.reset ? " · " + t("empties {0}", prettyDate(st.period.next)) : "");
       const goal = jar ? jar.goal : state.goal;
       const saved = Math.max(0, bal);
       const frac = goal > 0 ? Math.min(1, saved / goal) : 0;
@@ -1026,10 +1192,10 @@ select { width: 100%; border: 1.5px solid var(--line); border-radius: 14px; back
       $("blackhole").setAttribute("visibility", bal < 0 ? "visible" : "hidden");
       const left = $("left");
       left.classList.toggle("neg", bal < 0);
-      left.textContent = bal < 0 ? "You're " + fmt(-bal, true) + " in the minus"
-        : saved >= goal ? "Goal reached. Nice work!" : fmt(goal - saved) + " to go";
+      left.textContent = bal < 0 ? t("You're {0} in the minus", fmt(-bal, true))
+        : saved >= goal ? tr("Goal reached. Nice work!") : t("{0} to go", fmt(goal - saved));
     }
-    $("hist-title").textContent = jar && jar.reset ? "This month" : "History";
+    $("hist-title").textContent = tr(jar && jar.reset ? "This month" : "History");
     renderRows(rows, jar);
     renderPast(jar, st);
   }
@@ -1059,21 +1225,21 @@ select { width: 100%; border: 1.5px solid var(--line); border-radius: 14px; back
       fast = frac < should - 0.03 && !out;
     } else paceLine.setAttribute("visibility", "hidden");
     $("flame").classList.toggle("hot", fast);
-    $("b-pct").textContent = Math.round(frac * 100) + "% left";
+    $("b-pct").textContent = t("{0}% left", Math.round(frac * 100));
     $("b-line").textContent = "";
     const p = $("b-pace");
     p.className = "pace";
-    if (out) { p.classList.add("bad"); p.textContent = st.left < 0 ? "Burned out. " + fmt(-st.left) + " over budget." : "Burned out. Nothing left."; }
+    if (out) { p.classList.add("bad"); p.textContent = st.left < 0 ? t("Burned out. {0} over budget.", fmt(-st.left)) : tr("Burned out. Nothing left."); }
     else if (pace) {
       const perDay = Math.floor(st.left / pace.daysLeft);
-      $("b-line").textContent = fmt0(perDay) + " a day for " + pace.daysLeft + (pace.daysLeft === 1 ? " day" : " days");
+      $("b-line").textContent = t(pace.daysLeft === 1 ? "{0} a day for 1 day" : "{0} a day for {1} days", fmt0(perDay), pace.daysLeft);
       if (fast) {
         const rate = st.out / pace.gone;
         const runs = rate > 0 ? Math.floor(st.left / rate) : 99;
-        p.classList.add("bad"); p.textContent = "Burning fast. At this pace it runs out " + prettyDate(addDays(today(), runs)) + ".";
-      } else { p.classList.add("ok"); p.textContent = "On pace. Keep the flame small."; }
-    } else { $("b-line").textContent = fmt(st.left) + " of " + fmt(st.limit); p.textContent = ""; }
-    $("b-reset").textContent = st.period ? "Relights " + prettyDate(st.period.next) + " with " + fmt0(jar.goal) : "One-time budget";
+        p.classList.add("bad"); p.textContent = t("Burning fast. At this pace it runs out {0}.", prettyDate(addDays(today(), runs)));
+      } else { p.classList.add("ok"); p.textContent = tr("On pace. Keep the flame small."); }
+    } else { $("b-line").textContent = t("{0} of {1}", fmt(st.left), fmt(st.limit)); p.textContent = ""; }
+    $("b-reset").textContent = st.period ? t("Relights {0} with {1}", prettyDate(st.period.next), fmt0(jar.goal)) : tr("One-time budget");
   }
 
   function rowEl(e, jar) {
@@ -1081,11 +1247,11 @@ select { width: 100%; border: 1.5px solid var(--line); border-radius: 14px; back
     const isOut = e.type === "out";
     const c = CAT[e.cat];
     const dot = h("span", { class: "dot " + (isOut ? "out" : "in") + (c ? " catdot" : ""), text: e.link ? "→" : c ? c.ic : (isOut ? "−" : "+") });
-    const title = e.note || (c ? c.name : isOut ? (jar ? "Spent" : "Expense") : (jar ? "Added" : "Income"));
+    const title = e.note || (c ? catName(c) : tr(isOut ? (jar ? "Spent" : "Expense") : (jar ? "Added" : "Income")));
     const sub = [prettyDate(e.date)];
-    if (c && e.note) sub.push(c.name);
-    if (jar && jar.kind !== "budget" && e.type === "in") sub.push(e.fromMain ? "from main jar" : "new money");
-    const w = h("span", { class: "when" }, sub.join(" · "), e.recId ? h("span", { class: "rec-mark", text: " · ↻ repeats" }) : null);
+    if (c && e.note) sub.push(catName(c));
+    if (jar && jar.kind !== "budget" && e.type === "in") sub.push(tr(e.fromMain ? "from main jar" : "new money"));
+    const w = h("span", { class: "when" }, sub.join(" · "), e.recId ? h("span", { class: "rec-mark", text: " · ↻ " + tr("repeats") }) : null);
     const b = h("button", { class: "row" + (e.link ? " link" : ""), type: "button" },
       dot, h("span", { class: "what" }, h("span", { text: title }), w),
       h("span", { class: "amt num " + (isOut ? "out" : "in"), text: (isOut ? "−" : "+") + fmt(e.amount, true) }));
@@ -1096,35 +1262,35 @@ select { width: 100%; border: 1.5px solid var(--line); border-radius: 14px; back
   }
   function renderRows(rows, jar) {
     const list = rows.slice().sort((a, b) => (b.date || "").localeCompare(a.date || "") || (b.at || 0) - (a.at || 0));
-    $("count").textContent = list.length ? list.length + (list.length === 1 ? " entry" : " entries") : "";
+    $("count").textContent = list.length ? t(list.length === 1 ? "1 entry" : "{0} entries", list.length) : "";
     const wrap = $("rows-wrap");
     wrap.replaceChildren();
     if (!list.length) {
-      wrap.appendChild(h("div", { class: "empty", text: jar
+      wrap.appendChild(h("div", { class: "empty", text: tr(jar
         ? (jar.kind === "budget" ? "Nothing spent yet. Tap Log spending each time you pay, and watch the candle." : jar.reset ? "Empty for this month. Tap Add money to fill it." : "This jar is empty. Tap Add money to put something in it.")
-        : "Nothing here yet. Tap Add income when you get paid and Add expense when you spend, and your total updates right away." }));
+        : "Nothing here yet. Tap Add income when you get paid and Add expense when you spend, and your total updates right away.") }));
       return;
     }
     const ul = h("ul", { class: "rows" });
     const shown = state.showAll ? list : list.slice(0, 50);
     for (const e of shown) ul.appendChild(rowEl(e, jar));
     wrap.appendChild(ul);
-    if (list.length > shown.length) wrap.appendChild(h("button", { type: "button", class: "pill", style: "align-self:center;margin-top:8px", text: "Show all " + list.length, onclick: () => { state.showAll = true; render(); } }));
+    if (list.length > shown.length) wrap.appendChild(h("button", { type: "button", class: "pill", style: "align-self:center;margin-top:8px", text: t("Show all {0}", list.length), onclick: () => { state.showAll = true; render(); } }));
   }
   function renderPast(jar, st) {
     const wrap = $("past-wrap"); wrap.replaceChildren();
     if (!jar || !st.past.length) return;
-    wrap.appendChild(h("div", { class: "ledger-head", style: "margin-top:12px" }, h("h2", { text: "Earlier months" })));
+    wrap.appendChild(h("div", { class: "ledger-head", style: "margin-top:12px" }, h("h2", { text: tr("Earlier months") })));
     const ul = h("ul", { class: "rows" });
     for (const p of st.past) {
       const range = prettyDate(p.start) + " – " + prettyDate(addDays(p.next, -1));
       let right, sub;
       if (jar.kind === "budget") {
         const limit = jar.goal + p.inc, ok = p.out <= limit;
-        sub = fmt(p.out) + " of " + fmt(limit) + " spent"; right = h("span", { class: ok ? "ok-badge" : "bad-badge", text: ok ? "✓ under" : "✗ over" });
+        sub = t("{0} of {1} spent", fmt(p.out), fmt(limit)); right = h("span", { class: ok ? "ok-badge" : "bad-badge", text: tr(ok ? "✓ under" : "✗ over") });
       } else {
         const left = p.inc - p.out;
-        sub = fmt(p.inc) + " in · " + fmt(p.out) + " out"; right = h("span", { class: "amt num", text: fmt(left) + (jar.fromMain && jar.leftover && left > 0 ? " back" : " left") });
+        sub = t("{0} in · {1} out", fmt(p.inc), fmt(p.out)); right = h("span", { class: "amt num", text: t(jar.fromMain && jar.leftover && left > 0 ? "{0} back" : "{0} left", fmt(left)) });
       }
       ul.appendChild(h("li", {}, h("div", { class: "row past" }, h("span", { class: "what" }, h("span", { text: range }), h("span", { class: "when", text: sub })), right)));
     }
@@ -1134,7 +1300,7 @@ select { width: 100%; border: 1.5px solid var(--line); border-radius: 14px; back
   function renderDrawer() {
     const mk = (it, budget) => {
       const b = h("button", { type: "button", class: "jar-link", "aria-current": String(state.view === "jar" && state.current === it.id) });
-      const right = budget ? fmt0(it.bal) + " left" : fmt(it.bal);
+      const right = budget ? t("{0} left", fmt0(it.bal)) : fmt(it.bal);
       b.append(h("span", { class: "top-line" }, h("span", { class: "nm" }, it.name, it.reset ? h("span", { class: "tag", text: "↻" }) : null), h("span", { class: "bl num" + (it.bal < 0 ? " neg" : ""), text: right })));
       const w = budget ? Math.max(0, Math.min(100, it.bal / it.limit * 100)) : Math.min(100, Math.max(0, it.bal) / it.goal * 100);
       b.append(h("span", { class: "mini" }, h("i", { class: budget ? "budget" + (w < 20 ? " low" : "") : "", style: "width:" + w + "%" })));
@@ -1142,7 +1308,7 @@ select { width: 100%; border: 1.5px solid var(--line); border-radius: 14px; back
       return b;
     };
     const list = $("jar-list"); list.replaceChildren();
-    list.append(mk({ id: "main", name: "Main jar", goal: state.goal, bal: totals(mainRows()).bal }));
+    list.append(mk({ id: "main", name: tr("Main jar"), goal: state.goal, bal: totals(mainRows()).bal }));
     const blist = $("budget-list"); blist.replaceChildren();
     for (const j of state.jars) {
       const st = jarState(j);
@@ -1158,8 +1324,8 @@ select { width: 100%; border: 1.5px solid var(--line); border-radius: 14px; back
   function prettyDate(s) {
     if (!s) return "";
     const [y, m, d] = s.split("-").map(Number);
-    if (s === today()) return "Today";
-    return new Date(y, m - 1, d).toLocaleDateString("en-US", { month: "short", day: "numeric", year: y === new Date().getFullYear() ? undefined : "numeric" });
+    if (s === today()) return tr("Today");
+    return new Date(y, m - 1, d).toLocaleDateString(LOC(), { month: "short", day: "numeric", year: y === new Date().getFullYear() ? undefined : "numeric" });
   }
 
   function goTo(id) {
@@ -1181,19 +1347,19 @@ select { width: 100%; border: 1.5px solid var(--line); border-radius: 14px; back
     const outM = act.filter(r => r.type === "out").reduce((s, r) => s + monthlyEq(r), 0);
     const inM = act.filter(r => r.type === "in").reduce((s, r) => s + monthlyEq(r), 0);
     $("rec-stats").replaceChildren(
-      h("div", { class: "stat" }, h("span", { text: "Going out each month" }), h("b", { class: "num neg", text: fmt0(outM) }), h("span", { text: fmt0(outM * 12) + " a year" })),
-      h("div", { class: "stat" }, h("span", { text: "Coming in each month" }), h("b", { class: "num", text: fmt0(inM) }), h("span", { text: inM ? "Left after repeats: " + fmt0(inM - outM) : "Add your salary to see what's left" })));
+      h("div", { class: "stat" }, h("span", { text: tr("Going out each month") }), h("b", { class: "num neg", text: fmt0(outM) }), h("span", { text: t("{0} a year", fmt0(outM * 12)) })),
+      h("div", { class: "stat" }, h("span", { text: tr("Coming in each month") }), h("b", { class: "num", text: fmt0(inM) }), h("span", { text: inM ? t("Left after repeats: {0}", fmt0(inM - outM)) : tr("Add your salary to see what's left") })));
     const wrap = $("rec-list"); wrap.replaceChildren();
-    if (!recs.length) { wrap.append(h("div", { class: "empty", text: "No recurring items yet. Add rent, phone, gym, subscriptions and your salary once, and they'll log themselves every month." })); return; }
+    if (!recs.length) { wrap.append(h("div", { class: "empty", text: tr("No recurring items yet. Add rent, phone, gym, subscriptions and your salary once, and they'll log themselves every month.") })); return; }
     const ul = h("ul", { class: "rows" });
     for (const r of recs) {
       const c = CAT[r.cat]; const isOut = r.type === "out";
       const jar = r.jar && r.jar !== "main" ? state.jars.find(j => j.id === r.jar) : null;
-      const sub = [freqText(r)]; if (r.paused) sub.push("paused"); else sub.push("next " + prettyDate(nextOcc(r)));
+      const sub = [freqText(r)]; if (r.paused) sub.push(tr("paused")); else sub.push(t("next {0}", prettyDate(nextOcc(r))));
       if (jar) sub.push(jar.name);
       ul.append(h("li", {}, h("button", { type: "button", class: "row", style: r.paused ? "opacity:.55" : "", onclick: () => openRec(r) },
         h("span", { class: "dot " + (isOut ? "out" : "in"), text: c ? c.ic : "↻" }),
-        h("span", { class: "what" }, h("span", { text: r.note || (c ? c.name : isOut ? "Expense" : "Income") }), h("span", { class: "when", text: sub.join(" · ") })),
+        h("span", { class: "what" }, h("span", { text: r.note || (c ? catName(c) : tr(isOut ? "Expense" : "Income")) }), h("span", { class: "when", text: sub.join(" · ") })),
         h("span", { class: "amt num " + (isOut ? "out" : "in"), text: (isOut ? "−" : "+") + fmt(r.amount) }))));
     }
     wrap.append(ul);
@@ -1201,26 +1367,26 @@ select { width: 100%; border: 1.5px solid var(--line); border-radius: 14px; back
   let editingRec = null;
   function fillCatSelect(sel, type, value, allowNone) {
     sel.replaceChildren();
-    if (allowNone) sel.append(h("option", { value: "", text: "No category" }));
+    if (allowNone) sel.append(h("option", { value: "", text: tr("No category") }));
     const groups = type === "in" ? [["Income", INCATS]] : [["Needs", CATS.filter(c => c.g === "need")], ["Wants", CATS.filter(c => c.g === "want")]];
-    for (const [label, cats] of groups) { const og = h("optgroup", { label }); cats.forEach(c => og.append(h("option", { value: c.id, text: c.ic + " " + c.name }))); sel.append(og); }
+    for (const [label, cats] of groups) { const og = h("optgroup", { label: tr(label) }); cats.forEach(c => og.append(h("option", { value: c.id, text: c.ic + " " + catName(c) }))); sel.append(og); }
     sel.value = value || "";
   }
   function openRec(r) {
     editingRec = r;
-    $("rec-title").textContent = r.type === "out" ? "Recurring expense" : "Recurring income";
+    $("rec-title").textContent = tr(r.type === "out" ? "Recurring expense" : "Recurring income");
     $("rec-amount").value = (r.amount / 100).toLocaleString("en-US", { maximumFractionDigits: 2 });
     $("rec-note").value = r.note || "";
     fillCatSelect($("rec-cat"), r.type, r.cat, true);
     $("rec-active").checked = !r.paused;
-    $("rec-info").textContent = freqText(r) + ". Started " + prettyDate(r.anchor) + (r.paused ? "." : ", next on " + prettyDate(nextOcc(r)) + ".");
+    $("rec-info").textContent = freqText(r) + ". " + (r.paused ? t("Started {0}.", prettyDate(r.anchor)) : t("Started {0}, next on {1}.", prettyDate(r.anchor), prettyDate(nextOcc(r))));
     $("rec-err").textContent = "";
     openSheet("rec-sheet");
   }
   $("rec-sheet").addEventListener("submit", (ev) => {
     ev.preventDefault(); const r = editingRec; if (!r) return;
     const c = parseMoney($("rec-amount").value);
-    if (!(c > 0) || c > MAX) { $("rec-err").textContent = "Enter an amount above " + SYM[state.currency] + "0."; return; }
+    if (!(c > 0) || c > MAX) { $("rec-err").textContent = t("Enter an amount above {0}0.", SYM[state.currency]); return; }
     r.amount = c; r.note = $("rec-note").value.trim().slice(0, 60); r.cat = $("rec-cat").value;
     const wasPaused = !!r.paused; r.paused = !$("rec-active").checked;
     if (wasPaused && !r.paused) { let d = r.last || ""; for (let k = 0; k < 2000; k++) { const o = occ(r, k); if (o > today()) break; d = o; } r.last = d; } // resume without back-filling missed dates
@@ -1251,66 +1417,67 @@ select { width: 100%; border: 1.5px solid var(--line); border-radius: 14px; back
     if (!state.repMonth) state.repMonth = monthKey(today());
     const key = state.repMonth, d = monthData(key), prev = monthData(shiftMonth(key, -1));
     $("rep-month").textContent = monthName(key);
+    $("rep-pdf").textContent = pdfFile ? tr("PDF ready · tap to save or share") : tr("Save as PDF");
     $("rep-next").disabled = key >= monthKey(today());
     $("rep-next").style.opacity = key >= monthKey(today()) ? 0.35 : 1;
     const rate = d.incTotal > 0 ? Math.round(d.saved / d.incTotal * 100) : null;
     $("rep-stats").replaceChildren(
-      h("div", { class: "stat" }, h("span", { text: "Money in" }), h("b", { class: "num", text: fmt0(d.incTotal) })),
-      h("div", { class: "stat" }, h("span", { text: "Spent" }), h("b", { class: "num", text: fmt0(d.spent) }), h("span", { text: "Last month " + fmt0(prev.spent) })),
-      h("div", { class: "stat" }, h("span", { text: "Needs" }), h("b", { class: "num", text: fmt0(d.needs) })),
-      h("div", { class: "stat" }, h("span", { text: "Wants" }), h("b", { class: "num", text: fmt0(d.wants) })),
-      h("div", { class: "stat", style: "grid-column: span 2" }, h("span", { text: "Kept (money in minus spent)" }), h("b", { class: "num" + (d.saved < 0 ? " neg" : ""), text: fmt0(d.saved) + (rate !== null ? "  ·  " + rate + "%" : "") })));
+      h("div", { class: "stat" }, h("span", { text: tr("Money in") }), h("b", { class: "num", text: fmt0(d.incTotal) })),
+      h("div", { class: "stat" }, h("span", { text: tr("Spent") }), h("b", { class: "num", text: fmt0(d.spent) }), h("span", { text: t("Last month {0}", fmt0(prev.spent)) })),
+      h("div", { class: "stat" }, h("span", { text: tr("Needs") }), h("b", { class: "num", text: fmt0(d.needs) })),
+      h("div", { class: "stat" }, h("span", { text: tr("Wants") }), h("b", { class: "num", text: fmt0(d.wants) })),
+      h("div", { class: "stat", style: "grid-column: span 2" }, h("span", { text: tr("Kept (money in minus spent)") }), h("b", { class: "num" + (d.saved < 0 ? " neg" : ""), text: fmt0(d.saved) + (rate !== null ? "  ·  " + rate + "%" : "") })));
     const base = Math.max(d.incTotal, d.spent) || 1;
     const sv = Math.max(0, d.saved);
     $("rep-split").replaceChildren(
-      h("b", { text: "Where the money went" }),
+      h("b", { text: tr("Where the money went") }),
       h("div", { class: "split" }, h("i", { style: "width:" + (d.needs / base * 100) + "%;background:#e07a5f" }), h("i", { style: "width:" + (d.wants / base * 100) + "%;background:#3d9be9" }), h("i", { style: "width:" + (sv / base * 100) + "%;background:var(--good)" })),
-      h("div", { class: "legend" }, h("span", { style: "--c:#e07a5f", text: "Needs " + pctOf(d.needs, d.incTotal) }), h("span", { style: "--c:#3d9be9", text: "Wants " + pctOf(d.wants, d.incTotal) }), h("span", { style: "--c:var(--good)", text: "Kept " + pctOf(sv, d.incTotal) })),
-      h("p", { class: "hint", style: "margin:0", text: d.incTotal ? "A common rule of thumb is 50% needs, 30% wants, 20% saved." : "Log income this month to see shares of what you earn." }));
+      h("div", { class: "legend" }, h("span", { style: "--c:#e07a5f", text: tr("Needs") + " " + pctOf(d.needs, d.incTotal) }), h("span", { style: "--c:#3d9be9", text: tr("Wants") + " " + pctOf(d.wants, d.incTotal) }), h("span", { style: "--c:var(--good)", text: tr("Kept") + " " + pctOf(sv, d.incTotal) })),
+      h("p", { class: "hint", style: "margin:0", text: tr(d.incTotal ? "A common rule of thumb is 50% needs, 30% wants, 20% saved." : "Log income this month to see shares of what you earn.") }));
     const groups = $("rep-groups"); groups.replaceChildren();
     for (const [g, label] of [["need", "Needs"], ["want", "Wants"]]) {
       const ids = CATS.filter(c => c.g === g).map(c => c.id).concat(g === "need" && d.byCat.none ? ["none"] : []);
       const total = g === "need" ? d.needs : d.wants;
-      groups.append(h("div", { class: "grouphead" }, h("h3", { text: label }), h("span", { class: "num", text: fmt(total) })));
+      groups.append(h("div", { class: "grouphead" }, h("h3", { text: tr(label) }), h("span", { class: "num", text: fmt(total) })));
       const ul = h("ul", { class: "rows" });
       for (const id of ids) {
         const cd = d.byCat[id] || { total: 0, items: [] }, pv = (prev.byCat[id] || { total: 0 }).total;
         const lim = state.limits[id] || 0;
         if (!cd.total && !pv && !lim) continue;
-        const c = CAT[id] || { name: "Not categorized", ic: "❔" };
+        const c = CAT[id] || { name: tr("Not categorized"), ic: "❔" };
         const over = lim && cd.total > lim;
         const li = h("li", {});
         const btn = h("button", { type: "button", class: "catrow", onclick: () => { state.repOpen = state.repOpen === id ? null : id; renderReport(); } },
-          h("span", { class: "l1" }, h("span", { text: c.ic + "  " + c.name }), h("span", { class: "num", text: fmt(cd.total) })),
+          h("span", { class: "l1" }, h("span", { text: c.ic + "  " + catName(c) }), h("span", { class: "num", text: fmt(cd.total) })),
           lim ? h("span", { class: "meter" }, h("i", { class: over ? "over" : "", style: "width:" + Math.min(100, cd.total / lim * 100) + "%" })) : null,
-          h("span", { class: "l2" }, h("span", { text: "Last month " + fmt0(pv) }), h("span", { class: lim ? (over ? "bad-badge" : "ok-badge") : "", text: lim ? (over ? "✗ " + fmt0(cd.total - lim) + " over " : "✓ " + fmt0(lim - cd.total) + " left of ") + fmt0(lim) : "No limit" })));
+          h("span", { class: "l2" }, h("span", { text: t("Last month {0}", fmt0(pv)) }), h("span", { class: lim ? (over ? "bad-badge" : "ok-badge") : "", text: lim ? (over ? t("✗ {0} over {1}", fmt0(cd.total - lim), fmt0(lim)) : t("✓ {0} left of {1}", fmt0(lim - cd.total), fmt0(lim))) : tr("No limit") })));
         li.append(btn);
         if (state.repOpen === id) {
           const items = h("div", { class: "items" });
-          cd.items.sort((a, b) => a.date.localeCompare(b.date)).forEach(e => items.append(h("div", { class: "it" }, h("span", { text: prettyDate(e.date) + "  " + (e.note || "No description") }), h("span", { class: "num", text: fmt(e.amount) }))));
-          if (!cd.items.length) items.append(h("div", { class: "it", text: "Nothing this month." }));
-          if (id !== "none") items.append(h("button", { type: "button", class: "pill", style: "align-self:flex-start;margin-top:4px", text: lim ? "Change limit" : "Set a monthly limit", onclick: () => openLimit(id) }));
+          cd.items.sort((a, b) => a.date.localeCompare(b.date)).forEach(e => items.append(h("div", { class: "it" }, h("span", { text: prettyDate(e.date) + "  " + (e.note || tr("No description")) }), h("span", { class: "num", text: fmt(e.amount) }))));
+          if (!cd.items.length) items.append(h("div", { class: "it", text: tr("Nothing this month.") }));
+          if (id !== "none") items.append(h("button", { type: "button", class: "pill", style: "align-self:flex-start;margin-top:4px", text: tr(lim ? "Change limit" : "Set a monthly limit"), onclick: () => openLimit(id) }));
           li.append(items);
         }
         ul.append(li);
       }
       if (ul.children.length) groups.append(ul);
-      else groups.append(h("div", { class: "empty", text: "No " + label.toLowerCase() + " logged in " + monthName(key, true) + "." }));
+      else groups.append(h("div", { class: "empty", text: t(g === "need" ? "No needs logged in {0}." : "No wants logged in {0}.", monthName(key, true)) }));
     }
-    if (d.byCat.none) groups.append(h("p", { class: "hint", text: d.byCat.none.items.length + " expenses have no category. Tap one in your history to pick one, so the report is more accurate." }));
+    if (d.byCat.none) groups.append(h("p", { class: "hint", text: t("{0} expenses have no category. Tap one in your history to pick one, so the report is more accurate.", d.byCat.none.items.length) }));
   }
   const pctOf = (a, b) => b > 0 ? Math.round(a / b * 100) + "%" : "–";
   $("rep-prev").addEventListener("click", () => { state.repMonth = shiftMonth(state.repMonth, -1); state.repOpen = null; resetPdf(); renderReport(); });
   $("rep-next").addEventListener("click", () => { if (state.repMonth < monthKey(today())) { state.repMonth = shiftMonth(state.repMonth, 1); state.repOpen = null; resetPdf(); renderReport(); } });
   let limitCat = null;
   function openLimit(id) {
-    limitCat = id; $("limit-title").textContent = "Limit for " + CAT[id].name;
+    limitCat = id; $("limit-title").textContent = t("Limit for {0}", catName(CAT[id]));
     $("limit-amt").value = state.limits[id] ? (state.limits[id] / 100).toLocaleString("en-US") : ""; $("limit-err").textContent = "";
     openSheet("limit-sheet"); setTimeout(() => $("limit-amt").focus(), 60);
   }
   $("limit-sheet").addEventListener("submit", (ev) => {
     ev.preventDefault(); const c = parseMoney($("limit-amt").value);
-    if (!(c > 0) || c > MAX) { $("limit-err").textContent = "Enter an amount above " + SYM[state.currency] + "0."; return; }
+    if (!(c > 0) || c > MAX) { $("limit-err").textContent = t("Enter an amount above {0}0.", SYM[state.currency]); return; }
     state.limits[limitCat] = c; saveLocal(); closeSheets(); render();
   });
   $("limit-clear").addEventListener("click", () => { delete state.limits[limitCat]; saveLocal(); closeSheets(); render(); });
@@ -1320,28 +1487,32 @@ select { width: 100%; border: 1.5px solid var(--line); border-radius: 14px; back
     return new Promise((res, rej) => { if (document.querySelector('script[src="' + src + '"]')) return res(); const s = document.createElement("script"); s.src = src; s.onload = res; s.onerror = () => rej(new Error("load")); document.head.appendChild(s); });
   }
   let pdfUrl = null, pdfFile = null;
-  function resetPdf() { $("rep-pdf-ready").hidden = true; $("rep-pdf").textContent = "Save as PDF"; pdfFile = null; if (pdfUrl) { URL.revokeObjectURL(pdfUrl); pdfUrl = null; } $("rep-err").textContent = ""; }
+  function resetPdf() { $("rep-pdf-ready").hidden = true; $("rep-pdf").textContent = tr("Save as PDF"); pdfFile = null; if (pdfUrl) { URL.revokeObjectURL(pdfUrl); pdfUrl = null; } $("rep-err").textContent = ""; }
   function buildPdfPages(key) {
+    isoOff = true; // html2canvas mis-draws direction marks, and every amount has its own cell anyway
+    try { return buildPdfPagesInner(key); } finally { isoOff = false; }
+  }
+  function buildPdfPagesInner(key) {
     const d = monthData(key), prev = monthData(shiftMonth(key, -1));
     const host = $("pdf-host"); host.replaceChildren();
     const pages = [];
     let page, tbody;
     const newPage = (first) => {
-      page = h("div", { class: "pdf-page" });
+      page = h("div", { class: "pdf-page", dir: he() ? "rtl" : "ltr" });
       if (first) {
-        page.append(h("h1", { text: "Budget report · " + monthName(key) }),
-          h("div", { class: "sub", text: "From Savings Jar · made " + new Date().toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" }) + " · amounts in " + state.currency }),
+        page.append(h("h1", { text: t("Budget report · {0}", monthName(key)) }),
+          h("div", { class: "sub", text: t("From Savings Jar · made {0} · amounts in {1}", new Date().toLocaleDateString(LOC(), { month: "long", day: "numeric", year: "numeric" }), state.currency) }),
           h("div", { class: "boxes" },
-            h("div", { class: "box" }, "Money in", h("b", { text: fmt0(d.incTotal) })),
-            h("div", { class: "box" }, "Needs", h("b", { text: fmt0(d.needs) })),
-            h("div", { class: "box" }, "Wants", h("b", { text: fmt0(d.wants) })),
-            h("div", { class: "box" }, "Kept", h("b", { text: fmt0(d.saved), style: d.saved < 0 ? "color:#c2412d" : "" }))));
-      } else page.append(h("div", { class: "sub", text: "Budget report · " + monthName(key) + " (continued)" }));
+            h("div", { class: "box" }, tr("Money in"), h("b", { text: fmt0(d.incTotal) })),
+            h("div", { class: "box" }, tr("Needs"), h("b", { text: fmt0(d.needs) })),
+            h("div", { class: "box" }, tr("Wants"), h("b", { text: fmt0(d.wants) })),
+            h("div", { class: "box" }, tr("Kept"), h("b", { text: fmt0(d.saved), style: d.saved < 0 ? "color:#c2412d" : "" }))));
+      } else page.append(h("div", { class: "sub", text: t("Budget report · {0} (continued)", monthName(key)) }));
       const table = h("table", {},
         h("colgroup", {}, ...[17, 25, 11, 12, 12, 11, 12].map(w => h("col", { style: "width:" + w + "%" }))),
-        h("thead", {}, h("tr", {}, ...["Category", "Description", "Amount", "Left to spend", "Last month", "Goal", "Goal achievement"].map((t, i) => h("th", { class: i >= 2 && i <= 5 ? "n" : "", text: t })))));
+        h("thead", {}, h("tr", {}, ...["Category", "Description", "Amount", "Left to spend", "Last month", "Goal", "Goal achievement"].map((x, i) => h("th", { class: i >= 2 && i <= 5 ? "n" : "", text: tr(x) })))));
       tbody = h("tbody"); table.append(tbody); page.append(table);
-      page.append(h("div", { class: "foot" }, h("span", { text: "Savings Jar" }), h("span", { class: "pg" })));
+      page.append(h("div", { class: "foot" }, h("span", { text: tr("Savings Jar") }), h("span", { class: "pg" })));
       host.append(page); pages.push(page);
     };
     const add = (tr) => { tbody.append(tr); if (page.scrollHeight > page.clientHeight + 1) { tr.remove(); newPage(false); tbody.append(tr); } };
@@ -1349,35 +1520,35 @@ select { width: 100%; border: 1.5px solid var(--line); border-radius: 14px; back
     const tick = (ok) => h("td", {}, h("span", { class: "tick " + (ok ? "y" : "x"), text: ok ? "✓" : "✗" }));
     newPage(true);
     for (const [g, label] of [["need", "Needs"], ["want", "Wants"]]) {
-      add(h("tr", { class: "band " + g }, h("td", { colspan: "7", text: label })));
+      add(h("tr", { class: "band " + g }, h("td", { colspan: "7", text: tr(label) })));
       let gl = 0, gpv = 0;
       const ids = CATS.filter(c => c.g === g).map(c => c.id).concat(g === "need" ? ["none"] : []);
       for (const id of ids) {
         const cd = d.byCat[id], pv = (prev.byCat[id] || { total: 0 }).total, lim = state.limits[id] || 0;
         if (!cd && !lim) continue;
         const items = cd ? cd.items.slice().sort((a, b) => a.date.localeCompare(b.date)) : [];
-        const name = id === "none" ? "Not categorized" : CAT[id].name;
-        items.forEach((e, i) => add(h("tr", {}, td(i === 0 ? name : ""), td((e.note || "—") + "  (" + prettyDate(e.date) + ")"), td(fmt(e.amount), "n"), td(""), td(""), td(""), td(""))));
-        if (!items.length) add(h("tr", {}, td(name), td("Nothing this month"), td(fmt(0), "n"), td(""), td(""), td(""), td("")));
+        const name = id === "none" ? tr("Not categorized") : catName(CAT[id]);
+        items.forEach((e, i) => add(h("tr", {}, td(i === 0 ? name : ""), td(he() ? prettyDate(e.date) + " · " + (e.note || "—") : (e.note || "—") + " · " + prettyDate(e.date)), td(fmt(e.amount), "n"), td(""), td(""), td(""), td(""))));
+        if (!items.length) add(h("tr", {}, td(name), td(tr("Nothing this month")), td(fmt(0), "n"), td(""), td(""), td(""), td("")));
         const tot = cd ? cd.total : 0; gl += lim; gpv += pv;
-        add(h("tr", { class: "tot" }, td(""), td("Total"), td(fmt(tot), "n"), td(lim ? fmt(lim - tot) : "", "n"), td(fmt(pv), "n"), td(lim ? fmt(lim) : "", "n"), lim ? tick(tot <= lim) : td("")));
+        add(h("tr", { class: "tot" }, td(""), td(tr("Total")), td(fmt(tot), "n"), td(lim ? fmt(lim - tot) : "", "n"), td(fmt(pv), "n"), td(lim ? fmt(lim) : "", "n"), lim ? tick(tot <= lim) : td("")));
       }
       const gt = g === "need" ? d.needs : d.wants;
-      add(h("tr", { class: "gtot " + g }, td(label + " total"), td(""), td(fmt(gt), "n"), td(gl ? fmt(gl - gt) : "", "n"), td(fmt(g === "need" ? prev.needs : prev.wants), "n"), td(gl ? fmt(gl) : "", "n"), gl ? tick(gt <= gl) : td("")));
+      add(h("tr", { class: "gtot " + g }, td(tr(label + " total")), td(""), td(fmt(gt), "n"), td(gl ? fmt(gl - gt) : "", "n"), td(fmt(g === "need" ? prev.needs : prev.wants), "n"), td(gl ? fmt(gl) : "", "n"), gl ? tick(gt <= gl) : td("")));
     }
-    add(h("tr", { class: "mtot" }, td("Monthly total"), td(""), td(fmt(d.spent), "n"), td(""), td(fmt(prev.spent), "n"), td(""), td("")));
+    add(h("tr", { class: "mtot" }, td(tr("Monthly total")), td(""), td(fmt(d.spent), "n"), td(""), td(fmt(prev.spent), "n"), td(""), td("")));
     if (d.inc.length) {
-      add(h("tr", { class: "band", style: "" }, h("td", { colspan: "7", text: "Money in", style: "background:#c8ecd5" })));
-      d.inc.slice().sort((a, b) => a.date.localeCompare(b.date)).forEach(e => add(h("tr", {}, td(CAT[e.cat] ? CAT[e.cat].name : "Income"), td((e.note || "—") + "  (" + prettyDate(e.date) + ")"), td(fmt(e.amount), "n"), td(""), td(""), td(""), td(""))));
-      add(h("tr", { class: "tot" }, td(""), td("Total in"), td(fmt(d.incTotal), "n"), td(""), td(fmt(prev.incTotal), "n"), td(""), td("")));
+      add(h("tr", { class: "band", style: "" }, h("td", { colspan: "7", text: tr("Money in"), style: "background:#c8ecd5" })));
+      d.inc.slice().sort((a, b) => a.date.localeCompare(b.date)).forEach(e => add(h("tr", {}, td(CAT[e.cat] ? catName(CAT[e.cat]) : tr("Income")), td(he() ? prettyDate(e.date) + " · " + (e.note || "—") : (e.note || "—") + " · " + prettyDate(e.date)), td(fmt(e.amount), "n"), td(""), td(""), td(""), td(""))));
+      add(h("tr", { class: "tot" }, td(""), td(tr("Total in")), td(fmt(d.incTotal), "n"), td(""), td(fmt(prev.incTotal), "n"), td(""), td("")));
     }
-    pages.forEach((p, i) => p.querySelector(".pg").textContent = "Page " + (i + 1) + " of " + pages.length);
+    pages.forEach((p, i) => p.querySelector(".pg").textContent = t("Page {0} of {1}", i + 1, pages.length));
     return pages;
   }
   $("rep-pdf").addEventListener("click", async () => {
     const btn = $("rep-pdf");
     if (pdfFile) { sharePdf(); return; }
-    btn.disabled = true; btn.textContent = "Making your PDF…"; $("rep-err").textContent = "";
+    btn.disabled = true; btn.textContent = tr("Making your PDF…"); $("rep-err").textContent = "";
     try {
       await loadScript("lib/html2canvas.min.js");
       await loadScript("lib/jspdf.umd.min.js");
@@ -1390,15 +1561,15 @@ select { width: 100%; border: 1.5px solid var(--line); border-radius: 14px; back
         pdf.addImage(canvas.toDataURL("image/jpeg", 0.92), "JPEG", 0, 0, 595.28, 841.89);
       }
       $("pdf-host").replaceChildren();
-      const name = "Budget report " + monthName(state.repMonth) + ".pdf";
+      const name = t("Budget report {0}", monthName(state.repMonth)) + ".pdf";
       const blob = pdf.output("blob");
       pdfFile = new File([blob], name, { type: "application/pdf" });
       pdfUrl = URL.createObjectURL(blob);
       const a = $("rep-pdf-ready"); a.href = pdfUrl; a.download = name; a.hidden = false;
-      btn.textContent = "PDF ready · tap to save or share";
+      btn.textContent = tr("PDF ready · tap to save or share");
     } catch (e) {
-      $("rep-err").textContent = "Couldn't make the PDF. Check your connection and try again.";
-      btn.textContent = "Save as PDF";
+      $("rep-err").textContent = tr("Couldn't make the PDF. Check your connection and try again.");
+      btn.textContent = tr("Save as PDF");
     }
     btn.disabled = false;
   });
@@ -1411,93 +1582,93 @@ select { width: 100%; border: 1.5px solid var(--line); border-radius: 14px; back
 
   // ---- insights (pattern analysis on this phone) ----
   function buildInsights() {
-    const L = []; const t = today(); const ex = allExpenses(), inc = allIncome();
+    const L = []; const T = today(); const ex = allExpenses(), inc = allIncome();
     const add = (tone, ic, title, body, action) => L.push({ tone, ic, title, body, action });
     if (ex.length + inc.length < 3) {
-      add("info", "🌱", "Not enough history yet", "Log your spending for a week or two, with categories, and this page will start spotting patterns. Recurring items (rent, salary, phone) help a lot, so add those first.", { label: "Add recurring items", fn: () => goView("recurring") });
+      add("info", "🌱", tr("Not enough history yet"), tr("Log your spending for a week or two, with categories, and this page will start spotting patterns. Recurring items (rent, salary, phone) help a lot, so add those first."), { label: tr("Add recurring items"), fn: () => goView("recurring") });
       return L;
     }
-    const day = Number(t.slice(8)), mk = monthKey(t), pk = shiftMonth(mk, -1);
-    const dmon = dim(Number(t.slice(0, 4)), Number(t.slice(5, 7)) - 1);
+    const day = Number(T.slice(8)), mk = monthKey(T), pk = shiftMonth(mk, -1);
+    const dmon = dim(Number(T.slice(0, 4)), Number(T.slice(5, 7)) - 1);
     const sumIn = (list, from, to) => list.filter(e => e.date >= from && e.date <= to).reduce((s, e) => s + e.amount, 0);
-    const thisSpent = sumIn(ex, mk + "-01", t);
+    const thisSpent = sumIn(ex, mk + "-01", T);
     const lastFull = sumIn(ex, pk + "-01", pk + "-31");
     const lastSameDay = sumIn(ex, pk + "-01", pk + "-" + pad(day));
     // 1. pace this month
     if (day >= 5 && lastFull > 0) {
       const proj = Math.round(thisSpent / day * dmon);
-      if (thisSpent > lastSameDay * 1.1) add("warn", "📈", "You're spending faster than last month", "By the " + ord(day) + " you've spent " + fmt0(thisSpent) + ", vs " + fmt0(lastSameDay) + " by the same day last month. At this rate the month ends around " + fmt0(proj) + ".");
-      else add("good", "👍", "Spending is calmer than last month", "So far " + fmt0(thisSpent) + " this month, vs " + fmt0(lastSameDay) + " by the same day last month. Keep it up.");
+      if (thisSpent > lastSameDay * 1.1) add("warn", "📈", tr("You're spending faster than last month"), t("By the {0} you've spent {1}, vs {2} by the same day last month. At this rate the month ends around {3}.", ord(day), fmt0(thisSpent), fmt0(lastSameDay), fmt0(proj)));
+      else add("good", "👍", tr("Spending is calmer than last month"), t("So far {0} this month, vs {1} by the same day last month. Keep it up.", fmt0(thisSpent), fmt0(lastSameDay)));
     }
     // 2. categories that jumped
     const catSum = (from, to) => { const m = {}; ex.filter(e => e.date >= from && e.date <= to && e.cat).forEach(e => m[e.cat] = (m[e.cat] || 0) + e.amount); return m; };
     if (day >= 7) {
-      const now = catSum(mk + "-01", t), before = catSum(pk + "-01", pk + "-" + pad(day));
+      const now = catSum(mk + "-01", T), before = catSum(pk + "-01", pk + "-" + pad(day));
       const jumps = Object.keys(now).filter(c => CAT[c] && CAT[c].g === "want" && now[c] - (before[c] || 0) > 15000 && now[c] > (before[c] || 0) * 1.3).sort((a, b) => (now[b] - (before[b] || 0)) - (now[a] - (before[a] || 0)));
-      if (jumps[0]) { const c = jumps[0]; add("warn", CAT[c].ic, CAT[c].name + " is up this month", fmt0(now[c]) + " so far, vs " + fmt0(before[c] || 0) + " by this point last month. Want a budget for it so you see it burning down?", { label: "Make a " + CAT[c].name + " budget", fn: () => quickBudget(c, Math.round((lastFullCat(c) || now[c]) * 0.85 / 1000) * 1000) }); }
+      if (jumps[0]) { const c = jumps[0]; add("warn", CAT[c].ic, t("{0} is up this month", catName(CAT[c])), t("{0} so far, vs {1} by this point last month. Want a budget for it so you see it burning down?", fmt0(now[c]), fmt0(before[c] || 0)), { label: t("Make a {0} budget", catName(CAT[c])), fn: () => quickBudget(c, Math.round((lastFullCat(c) || now[c]) * 0.85 / 1000) * 1000) }); }
     }
     // 3. 50/30/20 on last full month (or this month)
     const evalKey = monthData(pk).incTotal > 0 ? pk : mk;
     const md = monthData(evalKey);
     if (md.incTotal > 0 && md.spent > 0) {
       const w = md.wants / md.incTotal, s = md.saved / md.incTotal;
-      if (w > 0.3) add("tip", "⚖️", "Wants took " + Math.round(w * 100) + "% of your income in " + monthName(evalKey, true), "The usual guide is 30%. Bringing wants down to 30% would have kept another " + fmt0(md.wants - md.incTotal * 0.3) + " that month.");
-      else if (s >= 0.2) add("good", "🏆", "You kept " + Math.round(s * 100) + "% of your income in " + monthName(evalKey, true), "That beats the 20% rule of thumb. Nice.");
-      else add("tip", "💡", "You kept " + Math.max(0, Math.round(s * 100)) + "% of your income in " + monthName(evalKey, true), "Aiming for 20% means keeping about " + fmt0(md.incTotal * 0.2) + " a month.");
+      if (w > 0.3) add("tip", "⚖️", t("Wants took {0}% of your income in {1}", Math.round(w * 100), monthName(evalKey, true)), t("The usual guide is 30%. Bringing wants down to 30% would have kept another {0} that month.", fmt0(md.wants - md.incTotal * 0.3)));
+      else if (s >= 0.2) add("good", "🏆", t("You kept {0}% of your income in {1}", Math.round(s * 100), monthName(evalKey, true)), tr("That beats the 20% rule of thumb. Nice."));
+      else add("tip", "💡", t("You kept {0}% of your income in {1}", Math.max(0, Math.round(s * 100)), monthName(evalKey, true)), t("Aiming for 20% means keeping about {0} a month.", fmt0(md.incTotal * 0.2)));
     }
     // 4. small buys that add up
-    const since = addDays(t, -30), small = {};
-    ex.filter(e => e.date >= since && e.amount <= 8000).forEach(e => { const k = norm(e.note) || ("cat:" + (e.cat || "")); if (k === "cat:") return; (small[k] = small[k] || { n: 0, s: 0, label: e.note || (CAT[e.cat] || {}).name }).n++; small[k].s += e.amount; });
+    const since = addDays(T, -30), small = {};
+    ex.filter(e => e.date >= since && e.amount <= 8000).forEach(e => { const k = norm(e.note) || ("cat:" + (e.cat || "")); if (k === "cat:") return; (small[k] = small[k] || { n: 0, s: 0, label: e.note || catName(CAT[e.cat]) }).n++; small[k].s += e.amount; });
     const top = Object.values(small).filter(x => x.n >= 4).sort((a, b) => b.s - a.s)[0];
-    if (top) add("tip", "☕", "Small buys add up: " + top.label, top.n + " times in the last 30 days, " + fmt0(top.s) + " total. Cutting it in half keeps about " + fmt0(top.s / 2) + " a month" + (state.goalDate && state.goalDate > t ? ", or " + fmt0(top.s / 2 * Math.max(1, monthsUntil(state.goalDate))) + " by your goal date." : "."));
+    if (top) add("tip", "☕", t("Small buys add up: {0}", top.label), t("{0} times in the last 30 days, {1} total. Cutting it in half keeps about {2} a month", top.n, fmt0(top.s), fmt0(top.s / 2)) + (state.goalDate && state.goalDate > T ? t(", or {0} by your goal date.", fmt0(top.s / 2 * Math.max(1, monthsUntil(state.goalDate)))) : "."));
     // 5. weekend vs weekday (Fri + Sat)
-    const since60 = addDays(t, -60); let we = 0, wd = 0;
+    const since60 = addDays(T, -60); let we = 0, wd = 0;
     ex.filter(e => e.date >= since60 && e.cat !== "housing" && e.cat !== "bills" && !e.recId).forEach(e => { const g = pdate(e.date).getDay(); if (g === 5 || g === 6) we += e.amount; else wd += e.amount; });
-    if (we > 0 && wd > 0 && (we / 2) / (wd / 5) > 1.6 && we > 30000) add("tip", "🎉", "Weekends cost you " + ((we / 2) / (wd / 5)).toFixed(1) + "× more per day", "Fridays and Saturdays average " + fmt0(we / 2 / (60 / 7)) + " a day vs " + fmt0(wd / 5 / (60 / 7)) + " on other days. Setting a weekend amount before Friday helps.");
+    if (we > 0 && wd > 0 && (we / 2) / (wd / 5) > 1.6 && we > 30000) add("tip", "🎉", t("Weekends cost you {0}× more per day", ((we / 2) / (wd / 5)).toFixed(1)), t("Fridays and Saturdays average {0} a day vs {1} on other days. Setting a weekend amount before Friday helps.", fmt0(we / 2 / (60 / 7)), fmt0(wd / 5 / (60 / 7))));
     // 6. cash dip forecast from recurring items
     const act = state.recurring.filter(r => !r.paused && (!r.jar || r.jar === "main"));
     if (act.length) {
-      let bal = totals(mainRows()).bal, low = bal, lowDay = t, firstIn = null; const ev = [];
-      for (const r of act) { let k = 0, d; while ((d = occ(r, k++)) <= addDays(t, 45)) if (d > t) ev.push({ d, r }); }
+      let bal = totals(mainRows()).bal, low = bal, lowDay = T, firstIn = null; const ev = [];
+      for (const r of act) { let k = 0, d; while ((d = occ(r, k++)) <= addDays(T, 45)) if (d > T) ev.push({ d, r }); }
       ev.sort((a, b) => a.d.localeCompare(b.d));
       for (const { d, r } of ev) { bal += r.type === "in" ? r.amount : -r.amount; if (r.type === "in" && !firstIn) firstIn = { d, r }; if (bal < low) { low = bal; lowDay = d; } }
-      if (low < 0) add("warn", "🕳️", "Heads up: you may dip to " + fmt0(low) + " around " + prettyDate(lowDay), "That's from your recurring items alone, before everyday spending" + (firstIn ? ". " + (firstIn.r.note || "Income") + " lands " + prettyDate(firstIn.d) + "." : ".") + " Keeping spending light until then avoids card interest.");
-      else if (ev.length) add("good", "🛟", "No cash dip ahead from your recurring items", "Lowest point in the next 45 days is about " + fmt0(low) + " on " + prettyDate(lowDay) + ", before day-to-day spending.");
+      if (low < 0) add("warn", "🕳️", t("Heads up: you may dip to {0} around {1}", fmt0(low), prettyDate(lowDay)), tr("That's from your recurring items alone, before everyday spending.") + (firstIn ? " " + t("{0} lands {1}.", firstIn.r.note || tr("Income"), prettyDate(firstIn.d)) : "") + " " + tr("Keeping spending light until then avoids card interest."));
+      else if (ev.length) add("good", "🛟", tr("No cash dip ahead from your recurring items"), t("Lowest point in the next 45 days is about {0} on {1}, before day-to-day spending.", fmt0(low), prettyDate(lowDay)));
       const outs = act.filter(r => r.type === "out"), m = outs.reduce((s, r) => s + monthlyEq(r), 0);
       const subs = outs.filter(r => r.cat !== "housing" && monthlyEq(r) < 30000);
-      if (subs.length >= 3) add("tip", "🔁", "You have " + subs.length + " smaller repeating payments", "Together " + fmt0(subs.reduce((s, r) => s + monthlyEq(r), 0)) + " a month (" + fmt0(subs.reduce((s, r) => s + monthlyEq(r), 0) * 12) + " a year). Worth checking if you still use all of them.", { label: "See recurring", fn: () => goView("recurring") });
-      else if (m > 0) add("info", "🔁", "Repeating costs: " + fmt0(m) + " a month", "That's " + fmt0(m * 12) + " a year before anything else.");
-    } else add("info", "🔁", "Add your recurring items", "Rent, salary, phone and subscriptions let me forecast cash dips before payday.", { label: "Add recurring", fn: () => goView("recurring") });
+      if (subs.length >= 3) add("tip", "🔁", t("You have {0} smaller repeating payments", subs.length), t("Together {0} a month ({1} a year). Worth checking if you still use all of them.", fmt0(subs.reduce((s, r) => s + monthlyEq(r), 0)), fmt0(subs.reduce((s, r) => s + monthlyEq(r), 0) * 12)), { label: tr("See recurring"), fn: () => goView("recurring") });
+      else if (m > 0) add("info", "🔁", t("Repeating costs: {0} a month", fmt0(m)), t("That's {0} a year before anything else.", fmt0(m * 12)));
+    } else add("info", "🔁", tr("Add your recurring items"), tr("Rent, salary, phone and subscriptions let me forecast cash dips before payday."), { label: tr("Add recurring"), fn: () => goView("recurring") });
     // 7. budgets burning too fast
     for (const j of state.jars.filter(j => j.kind === "budget")) {
       const st = jarState(j), p = budgetPace(j, st);
       if (!p || st.limit <= 0) continue;
       const used = st.out / st.limit;
-      if (st.left <= 0) add("warn", "🕯️", j.name + " budget is burned out", "You're " + fmt0(-st.left) + " over, with " + p.daysLeft + " days until it relights.");
-      else if (used > p.elapsed + 0.15) { const rate = st.out / p.gone; add("warn", "🔥", j.name + " is burning fast", Math.round(used * 100) + "% used with " + Math.round(p.elapsed * 100) + "% of the month gone. At this pace it runs out " + prettyDate(addDays(t, Math.floor(st.left / rate))) + ". Try " + fmt0(st.left / p.daysLeft) + " a day."); }
+      if (st.left <= 0) add("warn", "🕯️", t("{0} budget is burned out", j.name), t("You're {0} over, with {1} days until it relights.", fmt0(-st.left), p.daysLeft));
+      else if (used > p.elapsed + 0.15) { const rate = st.out / p.gone; add("warn", "🔥", t("{0} is burning fast", j.name), t("{0}% used with {1}% of the month gone. At this pace it runs out {2}. Try {3} a day.", Math.round(used * 100), Math.round(p.elapsed * 100), prettyDate(addDays(T, Math.floor(st.left / rate))), fmt0(st.left / p.daysLeft))); }
     }
     // 8. goal pace
     const saved = totals(mainRows()).bal;
-    if (state.goalDate && state.goalDate > t) {
+    if (state.goalDate && state.goalDate > T) {
       const months = monthsUntil(state.goalDate), need = Math.max(0, state.goal - saved) / months;
       const m3 = [1, 2, 3].map(k => monthData(shiftMonth(mk, -k))).filter(x => x.incTotal || x.spent);
       const avg = m3.length ? m3.reduce((s, x) => s + x.saved, 0) / m3.length : null;
-      const body = "To reach " + fmt0(state.goal) + " by " + prettyDate(state.goalDate) + " you need about " + fmt0(need) + " a month for " + Math.round(months) + " months." + (avg !== null ? " Lately you've kept about " + fmt0(avg) + " a month." : "");
-      add(avg !== null && avg >= need ? "good" : "tip", "🎯", avg !== null && avg >= need ? "You're on track for your goal" : avg !== null ? "Your goal needs " + fmt0(need - avg) + " more a month" : "Your goal pace", body);
-    } else add("info", "🎯", "Set a goal date", "Add a date in Settings and I'll tell you how much to keep each month.", { label: "Open Settings", fn: () => openSettings() });
+      const body = t("To reach {0} by {1} you need about {2} a month for {3} months.", fmt0(state.goal), prettyDate(state.goalDate), fmt0(need), Math.round(months)) + (avg !== null ? " " + t("Lately you've kept about {0} a month.", fmt0(avg)) : "");
+      add(avg !== null && avg >= need ? "good" : "tip", "🎯", avg !== null && avg >= need ? tr("You're on track for your goal") : avg !== null ? t("Your goal needs {0} more a month", fmt0(need - avg)) : tr("Your goal pace"), body);
+    } else add("info", "🎯", tr("Set a goal date"), tr("Add a date in Settings and I'll tell you how much to keep each month."), { label: tr("Open Settings"), fn: () => openSettings() });
     // 9. uncategorized
     const unc = ex.filter(e => !e.cat && e.date >= since60).length;
-    if (unc >= 3) add("info", "🏷️", unc + " recent expenses have no category", "Tap them in your history and pick one. Categories make the report and these insights much sharper. New entries get a category guessed from the name.");
+    if (unc >= 3) add("info", "🏷️", t("{0} recent expenses have no category", unc), tr("Tap them in your history and pick one. Categories make the report and these insights much sharper. New entries get a category guessed from the name."));
     // 10. biggest want this month
     const bigW = ex.filter(e => monthKey(e.date) === mk && CAT[e.cat] && CAT[e.cat].g === "want").sort((a, b) => b.amount - a.amount)[0];
-    if (bigW && bigW.amount >= 20000) add("info", CAT[bigW.cat].ic, "Biggest want this month: " + (bigW.note || CAT[bigW.cat].name), fmt0(bigW.amount) + " on " + prettyDate(bigW.date) + ".");
+    if (bigW && bigW.amount >= 20000) add("info", CAT[bigW.cat].ic, t("Biggest want this month: {0}", bigW.note || catName(CAT[bigW.cat])), t("{0} on {1}.", fmt0(bigW.amount), prettyDate(bigW.date)));
     const order = { warn: 0, tip: 1, good: 2, info: 3 };
     return L.sort((a, b) => order[a.tone] - order[b.tone]);
   }
   const monthsUntil = (s) => Math.max(1, daysBetween(today(), s) / 30.44);
   const lastFullCat = (c) => monthData(shiftMonth(monthKey(today()), -1)).byCat[c]?.total || 0;
   function quickBudget(cat, amount) {
-    const j = { id: "j" + newId(), name: CAT[cat].name, goal: Math.max(10000, amount || 50000), fromMain: true, entries: [], kind: "budget", reset: 1, leftover: true, cat };
+    const j = { id: "j" + newId(), name: catName(CAT[cat]), goal: Math.max(10000, amount || 50000), fromMain: true, entries: [], kind: "budget", reset: 1, leftover: true, cat };
     state.jars.push(j); saveLocal(); goTo(j.id); openJarSheet(j);
   }
   function renderInsights() {
@@ -1510,6 +1681,7 @@ select { width: 100%; border: 1.5px solid var(--line); border-radius: 14px; back
   }
   function claudeSummary() {
     const mk = monthKey(today()), lines = [];
+    if (he()) lines.push("Please answer in Hebrew.");
     lines.push("I use a savings app. Here is my data (currency " + state.currency + "). Please spot spending patterns and give me 3-5 specific, practical changes, with how much each would save per month.");
     lines.push("Goal: save " + fmt0(state.goal) + (state.goalDate ? " by " + state.goalDate : "") + ". Current main balance: " + fmt0(totals(mainRows()).bal) + ".");
     for (let k = 2; k >= 0; k--) {
@@ -1527,7 +1699,7 @@ select { width: 100%; border: 1.5px solid var(--line); border-radius: 14px; back
     const text = claudeSummary();
     try { navigator.clipboard && navigator.clipboard.writeText(text); } catch (e) {}
     window.open("https://claude.ai/new?q=" + encodeURIComponent(text), "_blank");
-    $("ask-hint").textContent = "Opened Claude with your summary. It's also copied, so you can paste it if the box is empty.";
+    $("ask-hint").textContent = tr("Opened Claude with your summary. It's also copied, so you can paste it if the box is empty.");
   });
 
   // ---- writes ----
@@ -1611,9 +1783,9 @@ select { width: 100%; border: 1.5px solid var(--line); border-radius: 14px; back
     const grid = $("cat-grid"); grid.replaceChildren();
     const groups = entryType === "in" ? [["", INCATS]] : [["Needs", CATS.filter(c => c.g === "need")], ["Wants", CATS.filter(c => c.g === "want")]];
     for (const [label, cats] of groups) {
-      if (label) grid.append(h("div", { class: "grp", text: label }));
+      if (label) grid.append(h("div", { class: "grp", text: tr(label) }));
       const row = h("div", { class: "chips" });
-      cats.forEach(c => row.append(h("button", { type: "button", class: "chip", "aria-pressed": String(entryCat === c.id), text: c.ic + " " + c.name,
+      cats.forEach(c => row.append(h("button", { type: "button", class: "chip", "aria-pressed": String(entryCat === c.id), text: c.ic + " " + catName(c),
         onclick: () => { entryCat = entryCat === c.id ? "" : c.id; catTouched = true; renderCats(); } })));
       grid.append(row);
     }
@@ -1623,14 +1795,14 @@ select { width: 100%; border: 1.5px solid var(--line); border-radius: 14px; back
     const jar = curJar(); const budget = jar && jar.kind === "budget";
     $("seg-in").setAttribute("aria-pressed", String(t === "in"));
     $("seg-out").setAttribute("aria-pressed", String(t === "out"));
-    $("seg-in").textContent = budget ? "Top up" : "Money in"; $("seg-out").textContent = budget ? "Spending" : "Money out";
-    const verb = editingEntry ? "Edit " : "";
-    $("entry-title").textContent = editingEntry ? (t === "in" ? "Edit money in" : "Edit expense")
-      : budget ? (t === "in" ? "Top up " + jar.name : "Spend from " + jar.name)
-      : jar ? (t === "in" ? "Add to " + jar.name : "Spend from " + jar.name) : (t === "in" ? "Add income" : "Add expense");
+    $("seg-in").textContent = tr(budget ? "Top up" : "Money in"); $("seg-out").textContent = tr(budget ? "Spending" : "Money out");
+    const ty = t; const T_ = (en, ...a) => window.__t(en, ...a);
+    $("entry-title").textContent = editingEntry ? T_(ty === "in" ? "Edit money in" : "Edit expense")
+      : budget ? T_(ty === "in" ? "Top up {0}" : "Spend from {0}", jar.name)
+      : jar ? T_(ty === "in" ? "Add to {0}" : "Spend from {0}", jar.name) : T_(ty === "in" ? "Add income" : "Add expense");
     const s = $("entry-save");
-    s.textContent = editingEntry ? "Save changes" : t === "in" ? (budget ? "Add to budget" : jar ? "Add money" : "Save income") : (jar ? "Save spending" : "Save expense");
-    s.className = "primary " + t;
+    s.textContent = T_(editingEntry ? "Save changes" : ty === "in" ? (budget ? "Add to budget" : jar ? "Add money" : "Save income") : (jar ? "Save spending" : "Save expense"));
+    s.className = "primary " + ty;
     // category: expenses always; income only when it's new money
     const showCat = t === "out" || (!jar || (jar.kind !== "budget" && !jar.fromMain));
     $("cat-field").hidden = !showCat || (budget && t === "in");
@@ -1638,13 +1810,13 @@ select { width: 100%; border: 1.5px solid var(--line); border-radius: 14px; back
     renderCats();
     const hint = $("entry-hint");
     hint.hidden = !(jar && t === "in");
-    if (jar) hint.textContent = budget ? "Top-ups raise this month's budget. They don't move money." : jar.fromMain ? "This will be taken out of your main jar." : "This counts as new money. Your main jar stays the same.";
-    $("note").placeholder = t === "in" ? "Paycheck, Wolt shift, gift…" : "Groceries, coffee, rent…";
+    if (jar) hint.textContent = window.__t(budget ? "Top-ups raise this month's budget. They don't move money." : jar.fromMain ? "This will be taken out of your main jar." : "This counts as new money. Your main jar stays the same.");
+    $("note").placeholder = window.__t(t === "in" ? "Paycheck, Wolt shift, gift…" : "Groceries, coffee, rent…");
   }
   function setFreq(f) {
     entryFreq = f;
     document.querySelectorAll("[data-freq]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.freq === f)));
-    $("date-label").textContent = f ? "First date" : "Date";
+    $("date-label").textContent = tr(f ? "First date" : "Date");
   }
   function openEntry(t, existing, freq) {
     editingEntry = existing || null; catTouched = !!existing;
@@ -1655,12 +1827,12 @@ select { width: 100%; border: 1.5px solid var(--line); border-radius: 14px; back
     $("entry-err").textContent = "";
     $("type-seg").hidden = !!existing;
     $("entry-delete").hidden = !existing;
-    $("entry-delete").textContent = "Delete this entry";
+    $("entry-delete").textContent = tr("Delete this entry");
     const rec = existing && existing.recId ? state.recurring.find(r => r.id === existing.recId) : null;
     $("repeat-field").hidden = !!rec;
     setFreq(freq || "");
     setType(t);
-    if (rec) { const hint = $("entry-hint"); hint.hidden = false; hint.textContent = "This repeats (" + freqText(rec).toLowerCase() + "). Change or stop it under Recurring."; }
+    if (rec) { const hint = $("entry-hint"); hint.hidden = false; hint.textContent = window.__t("This repeats ({0}). Change or stop it under Recurring.", he() ? freqText(rec) : freqText(rec).toLowerCase()); }
     openSheet("entry-sheet");
     if (!existing) setTimeout(() => $("amount").focus(), 60);
   }
@@ -1685,8 +1857,8 @@ select { width: 100%; border: 1.5px solid var(--line); border-radius: 14px; back
   $("entry-sheet").addEventListener("submit", (ev) => {
     ev.preventDefault();
     const c = parseMoney($("amount").value);
-    if (!(c > 0)) { $("entry-err").textContent = "Enter an amount above " + SYM[state.currency] + "0, like 25 or 1200.50."; return; }
-    if (c > MAX) { $("entry-err").textContent = "That amount is too large. Check the number and try again."; return; }
+    if (!(c > 0)) { $("entry-err").textContent = t("Enter an amount above {0}0, like 25 or 1200.50.", SYM[state.currency]); return; }
+    if (c > MAX) { $("entry-err").textContent = tr("That amount is too large. Check the number and try again."); return; }
     const note = $("note").value.trim().slice(0, 60), date = $("date").value || today();
     const cat = $("cat-field").hidden ? "" : entryCat;
     if (editingEntry) {
@@ -1700,7 +1872,7 @@ select { width: 100%; border: 1.5px solid var(--line); border-radius: 14px; back
       const r = { id: "r" + newId(), type, amount: c, note, cat, freq: entryFreq, anchor: date, last: "", jar: jar ? jar.id : "main" };
       state.recurring.push(r);
       postRecurring(); // posts today's/past occurrences right away
-      if (date > today()) setStatus("Saved. It starts on " + prettyDate(date) + ".");
+      if (date > today()) setStatus(t("Saved. It starts on {0}.", prettyDate(date)));
     } else addEntry({ id: newId(), type, amount: c, note, cat, date, at: Date.now() }, jar);
     saveLocal(); closeSheets(); render();
     if (date <= today()) {
@@ -1710,12 +1882,12 @@ select { width: 100%; border: 1.5px solid var(--line); border-radius: 14px; back
   });
   $("entry-delete").addEventListener("click", () => {
     const b = $("entry-delete");
-    if (b.dataset.armed !== "1") { b.dataset.armed = "1"; b.textContent = "Tap again to delete"; setTimeout(() => { b.dataset.armed = ""; b.textContent = "Delete this entry"; }, 3000); return; }
+    if (b.dataset.armed !== "1") { b.dataset.armed = "1"; b.textContent = tr("Tap again to delete"); setTimeout(() => { b.dataset.armed = ""; b.textContent = tr("Delete this entry"); }, 3000); return; }
     b.dataset.armed = "";
     const f = editingEntry && findEntry(editingEntry.id); if (f) f.list.splice(f.i, 1);
     saveLocal(); closeSheets(); render();
   });
-  function setStatus(t) { $("status").textContent = t; setTimeout(() => { $("status").textContent = "Saved on this phone."; }, 5000); }
+  function setStatus(t) { $("status").textContent = t; setTimeout(() => { $("status").textContent = tr("Saved on this phone."); }, 5000); }
 
   $("from-main").addEventListener("change", (ev) => { const jar = curJar(); if (!jar) return; jar.fromMain = ev.target.checked; saveLocal(); render(); });
 
@@ -1727,38 +1899,39 @@ select { width: 100%; border: 1.5px solid var(--line); border-radius: 14px; back
   }
   $("open-settings").addEventListener("click", openSettings);
   document.querySelectorAll("[data-cur]").forEach(b => b.addEventListener("click", () => { state.currency = b.dataset.cur; saveLocal(); render(); }));
+  document.querySelectorAll("[data-lang]").forEach(b => b.addEventListener("click", () => { state.lang = b.dataset.lang; saveLocal(); render(); dayOpts(); }));
   $("snd-on").addEventListener("click", () => { state.sound = true; saveLocal(); render(); const ctx = audio(); if (ctx) chaChing(ctx, ctx.currentTime + 0.02); });
   $("snd-off").addEventListener("click", () => { state.sound = false; saveLocal(); render(); });
   document.querySelectorAll("[data-goal]").forEach(b => b.addEventListener("click", () => { $("goal").value = Number(b.dataset.goal).toLocaleString("en-US"); }));
   $("settings-sheet").addEventListener("submit", (ev) => {
     ev.preventDefault();
     const c = parseMoney($("goal").value);
-    if (!(c > 0) || c > MAX) { $("goal-err").textContent = "Enter a goal above " + SYM[state.currency] + "0, like 50000."; return; }
+    if (!(c > 0) || c > MAX) { $("goal-err").textContent = t("Enter a goal above {0}0, like 50000.", SYM[state.currency]); return; }
     state.goal = c; state.goalDate = $("goal-date").value || ""; saveLocal(); render(); closeSheets();
   });
 
   // jars & budgets
   let editingJar = null;
-  const dayOpts = () => { const s = $("jar-reset-day"); s.replaceChildren(); for (let d = 1; d <= 28; d++) s.append(h("option", { value: String(d), text: "The " + ord(d) + " of each month" })); s.append(h("option", { value: "31", text: "The last day of each month" })); };
+  const dayOpts = () => { const s = $("jar-reset-day"); s.replaceChildren(); const keep = s.value; for (let d = 1; d <= 28; d++) s.append(h("option", { value: String(d), text: t("The {0} of each month", ord(d)) })); s.append(h("option", { value: "31", text: tr("The last day of each month") })); if (keep) s.value = keep; };
   dayOpts();
   function syncJarSheet() {
     const b = $("jar-budget").checked, r = $("jar-reset").checked;
     $("mode-card").classList.toggle("on", b);
-    $("mode-help").textContent = b ? "On: money to spend, shown as a candle that burns down as you spend. When it's gone, it's gone." : "Off: a jar you fill up to save for something.";
-    $("jar-goal-label").textContent = b ? (r ? "Amount for each month" : "Total to spend") : "Goal";
-    $("jar-name").placeholder = b ? "Groceries, eating out, Zanzibar trip…" : "Vacation, new phone, car…";
+    $("mode-help").textContent = tr(b ? "On: money to spend, shown as a candle that burns down as you spend. When it's gone, it's gone." : "Off: a jar you fill up to save for something.");
+    $("jar-goal-label").textContent = tr(b ? (r ? "Amount for each month" : "Total to spend") : "Goal");
+    $("jar-name").placeholder = tr(b ? "Groceries, eating out, Zanzibar trip…" : "Vacation, new phone, car…");
     $("jar-cat-field").hidden = !b;
     $("reset-day-field").hidden = !r;
-    $("reset-help").textContent = b ? "The candle relights with the full amount each month." : "Starts empty again each month, like an allowance.";
+    $("reset-help").textContent = tr(b ? "The candle relights with the full amount each month." : "Starts empty again each month, like an allowance.");
     $("leftover-card").hidden = b || !r;
     $("jar-save").className = "primary " + (b ? "out" : "in");
-    if (!editingJar) $("jar-save").textContent = b ? "Create budget" : "Create jar";
-    $("jar-sheet-title").textContent = editingJar ? "Edit " + editingJar.name : b ? "New budget" : "New jar";
+    if (!editingJar) $("jar-save").textContent = tr(b ? "Create budget" : "Create jar");
+    $("jar-sheet-title").textContent = editingJar ? t("Edit {0}", editingJar.name) : tr(b ? "New budget" : "New jar");
   }
   ["jar-budget", "jar-reset"].forEach(id => $(id).addEventListener("change", () => { if (id === "jar-budget" && $("jar-budget").checked && !editingJar) $("jar-reset").checked = true; syncJarSheet(); }));
   function openJarSheet(jar) {
     editingJar = jar;
-    $("jar-save").textContent = jar ? "Save changes" : "Create jar";
+    $("jar-save").textContent = tr(jar ? "Save changes" : "Create jar");
     $("jar-name").value = jar ? jar.name : "";
     $("jar-goal").value = jar ? (jar.goal / 100).toLocaleString("en-US", { maximumFractionDigits: 2 }) : "";
     $("jar-budget").checked = !!(jar && jar.kind === "budget");
@@ -1767,7 +1940,7 @@ select { width: 100%; border: 1.5px solid var(--line); border-radius: 14px; back
     $("jar-leftover").checked = jar ? jar.leftover !== false : true;
     fillCatSelect($("jar-cat"), "out", jar ? jar.cat : "", true);
     $("jar-err").textContent = "";
-    $("jar-delete").hidden = !jar; $("jar-delete").textContent = jar && jar.kind === "budget" ? "Delete this budget" : "Delete this jar";
+    $("jar-delete").hidden = !jar; $("jar-delete").textContent = tr(jar && jar.kind === "budget" ? "Delete this budget" : "Delete this jar");
     $("jar-confirm").hidden = true;
     syncJarSheet();
     openSheet("jar-sheet");
@@ -1780,8 +1953,8 @@ select { width: 100%; border: 1.5px solid var(--line); border-radius: 14px; back
     const name = $("jar-name").value.trim().slice(0, 30);
     const goal = parseMoney($("jar-goal").value);
     const budget = $("jar-budget").checked;
-    if (!name) { $("jar-err").textContent = budget ? "Give the budget a name, like Groceries." : "Give the jar a name, like Vacation."; return; }
-    if (!(goal > 0) || goal > MAX) { $("jar-err").textContent = "Enter an amount above " + SYM[state.currency] + "0, like 2000."; return; }
+    if (!name) { $("jar-err").textContent = tr(budget ? "Give the budget a name, like Groceries." : "Give the jar a name, like Vacation."); return; }
+    if (!(goal > 0) || goal > MAX) { $("jar-err").textContent = t("Enter an amount above {0}0, like 2000.", SYM[state.currency]); return; }
     const props = { name, goal, kind: budget ? "budget" : "save", reset: $("jar-reset").checked ? Number($("jar-reset-day").value) : 0, leftover: $("jar-leftover").checked, cat: budget ? $("jar-cat").value : "" };
     if (editingJar) { Object.assign(editingJar, props); saveLocal(); closeSheets(); render(); }
     else {
@@ -1792,9 +1965,9 @@ select { width: 100%; border: 1.5px solid var(--line); border-radius: 14px; back
   $("jar-delete").addEventListener("click", () => {
     if (!editingJar) return;
     const moved = editingJar.kind === "budget" ? 0 : totals(editingJar.entries.filter(e => e.type === "in" && e.fromMain)).inc;
-    $("jar-confirm-text").textContent = "Delete " + editingJar.name + " and its history?" +
-      (moved > 0 ? " The " + fmt(moved, true) + " you moved from your main jar goes back to it." : "") +
-      (editingJar.kind === "budget" && editingJar.fromMain ? " Spending logged here will no longer count in your main jar." : "");
+    $("jar-confirm-text").textContent = t("Delete {0} and its history?", editingJar.name) +
+      (moved > 0 ? " " + t("The {0} you moved from your main jar goes back to it.", fmt(moved, true)) : "") +
+      (editingJar.kind === "budget" && editingJar.fromMain ? " " + tr("Spending logged here will no longer count in your main jar.") : "");
     $("jar-confirm").hidden = false; $("jar-delete").hidden = true;
   });
   $("jar-confirm-no").addEventListener("click", () => { $("jar-confirm").hidden = true; $("jar-delete").hidden = false; });
@@ -1805,6 +1978,37 @@ select { width: 100%; border: 1.5px solid var(--line); border-radius: 14px; back
     state.recurring.forEach(r => { if (r.jar === id) r.paused = true; });
     editingJar = null; saveLocal(); closeSheets(); goTo("main");
   });
+
+  // ---- static text: remember the English of every text node / label once, swap on language change ----
+  const STATIC = [];
+  (function collect() {
+    const skip = new Set(["SCRIPT", "STYLE", "svg"]);
+    const walk = (el) => {
+      if (el.id === "pdf-host" || skip.has(el.tagName)) return;
+      for (const a of ["placeholder", "aria-label"]) { const v = el.getAttribute && el.getAttribute(a); if (v && HE[v] != null) STATIC.push({ el, attr: a, en: v }); }
+      for (const n of el.childNodes) {
+        if (n.nodeType === 3) { const en = n.nodeValue.trim(); if (en && HE[en] != null) STATIC.push({ node: n, en, raw: n.nodeValue }); }
+        else if (n.nodeType === 1) walk(n);
+      }
+    };
+    walk(document.body);
+  })();
+  let appliedLang = null;
+  function applyLang() {
+    const L = state.lang;
+    document.documentElement.lang = L; document.documentElement.dir = L === "he" ? "rtl" : "ltr";
+    $("lang-en").setAttribute("aria-pressed", String(L === "en")); $("lang-he").setAttribute("aria-pressed", String(L === "he"));
+    if (appliedLang === L) return;
+    appliedLang = L;
+    for (const s of STATIC) {
+      const v = L === "he" ? HE[s.en] : s.en;
+      if (s.attr) s.el.setAttribute(s.attr, v);
+      else s.node.nodeValue = s.raw.replace(s.en, v);
+    }
+    if (typeof dayOpts === "function" && $("jar-reset-day").options.length) dayOpts();
+    if (pdfFile) resetPdf();
+  }
+  window.__t = (en, ...a) => t(en, ...a);
 
   // ---- boot ----
   loadLocal(); autoCategorize(); postRecurring(); render();
