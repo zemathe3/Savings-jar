@@ -603,6 +603,13 @@ select { width: 100%; border: 1.5px solid var(--line); border-radius: 14px; back
     <label for="date" id="date-label">Date</label>
     <input type="date" id="date">
   </div>
+  <div class="link-card" style="padding:12px 14px" id="inmain-card" hidden>
+    <div class="txt"><b id="inmain-title">Also take off main jar</b><span id="inmain-help"></span></div>
+    <label class="switch" aria-label="Also take off main jar">
+      <input type="checkbox" role="switch" id="entry-inmain" checked>
+      <span class="track"></span><span class="knob"></span>
+    </label>
+  </div>
   <p class="hint" id="entry-hint" hidden></p>
   <div class="err" id="entry-err"></div>
   <button type="submit" class="primary in" id="entry-save">Save income</button>
@@ -758,7 +765,7 @@ select { width: 100%; border: 1.5px solid var(--line); border-radius: 14px; back
 <script>
 (function () {
   const LS = "savings-jar-v1";
-  const APP_VERSION = "8";
+  const APP_VERSION = "9";
   const DEFAULT_GOAL = 5000000; // cents
   const state = { goal: DEFAULT_GOAL, goalDate: "", entries: [], jars: [], recurring: [], limits: {}, currency: "USD", lang: "en", sound: true, current: "main", view: "jar", openRow: null, showAll: false, histShow: "all", histSort: "new", repMonth: "", repOpen: null };
   const SYM = { USD: "$", ILS: "₪" };
@@ -848,6 +855,12 @@ select { width: 100%; border: 1.5px solid var(--line); border-radius: 14px; back
     // jar & budget view
     "Tools": "כלים", "Budget": "תקציב", "Monthly jar": "צנצנת חודשית", "Side jar": "צנצנת צד", "Edit this budget": "עריכת התקציב",
     "Count spending in main jar": "לספור הוצאות בצנצנת הראשית",
+    "Also take off main jar": "להוריד גם מהצנצנת הראשית",
+    "On: this expense also comes off your main jar.": "פועל: ההוצאה הזאת יורדת גם מהצנצנת הראשית.",
+    "Off: this expense counts only in this budget.": "כבוי: ההוצאה הזאת נספרת רק בתקציב הזה.",
+    "On: new spending here also comes off your main jar. You can change it on each expense.": "פועל: הוצאות חדשות כאן יורדות גם מהצנצנת הראשית. אפשר לשנות בכל הוצאה.",
+    "Off: new spending here counts only in this budget. You can change it on each expense.": "כבוי: הוצאות חדשות כאן נספרות רק בתקציב. אפשר לשנות בכל הוצאה.",
+    "also in main jar": "גם בצנצנת הראשית", "budget only": "רק בתקציב",
     "On: what you spend here also comes off your main jar total.": "פועל: מה שמוציאים כאן יורד גם מהצנצנת הראשית.",
     "Off: spending here is tracked only in this budget.": "כבוי: ההוצאות כאן נספרות רק בתקציב הזה.",
     "On: money you add here is moved out of your main jar.": "פועל: כסף שתוסיף כאן יועבר מהצנצנת הראשית.",
@@ -1012,6 +1025,9 @@ select { width: 100%; border: 1.5px solid var(--line); border-radius: 14px; back
           kind: j.kind === "budget" ? "budget" : "save", reset: (j.reset >= 1 && j.reset <= 31) ? j.reset : 0,
           leftover: j.leftover !== false, cat: typeof j.cat === "string" ? j.cat : ""
         }));
+        // Each budget expense remembers if it also counts in the main jar (older ones follow the budget's switch).
+        for (const j of state.jars) if (j.kind === "budget") for (const e of j.entries)
+          if (e.type === "out" && typeof e.inMain !== "boolean") e.inMain = j.fromMain;
         if (Array.isArray(d.recurring)) state.recurring = d.recurring.filter(r => r && r.id && r.amount > 0 && /^\d{4}-\d\d-\d\d$/.test(r.anchor || ""));
         if (d.limits && typeof d.limits === "object") state.limits = d.limits;
         state.autoCat = !!d.autoCat;
@@ -1068,11 +1084,12 @@ select { width: 100%; border: 1.5px solid var(--line); border-radius: 14px; back
 
   // ---- derived data ----
   const curJar = () => state.current === "main" ? null : state.jars.find(j => j.id === state.current) || null;
+  const inMainOf = (e, j) => typeof e.inMain === "boolean" ? e.inMain : j.fromMain;
   function mainRows() {
     const rows = state.entries.map(e => ({ ...e }));
     for (const j of state.jars) {
       if (j.kind === "budget") {
-        if (j.fromMain) for (const e of j.entries) if (e.type === "out")
+        for (const e of j.entries) if (e.type === "out" && inMainOf(e, j))
           rows.push({ id: "bd-" + e.id, type: "out", amount: e.amount, note: (e.note || tr("Spent")) + " · " + j.name, date: e.date, at: e.at, link: j.id, cat: e.cat || j.cat });
         continue;
       }
@@ -1134,8 +1151,8 @@ select { width: 100%; border: 1.5px solid var(--line); border-radius: 14px; back
         const e = { id: newId(), type: r.type, amount: r.amount, note: r.note, cat: r.cat, date: d, at: Date.now(), recId: r.id };
         const jar = r.jar && r.jar !== "main" ? state.jars.find(j => j.id === r.jar) : null;
         if (r.jar && r.jar !== "main" && !jar) { r.paused = true; break; }
-        if (jar) { e.fromMain = e.type === "in" && jar.kind !== "budget" ? jar.fromMain : false; jar.entries.push(e); }
-        else state.entries.push(e);
+        if (jar && typeof r.inMain === "boolean") e.inMain = r.inMain;
+        if (jar) addEntry(e, jar); else state.entries.push(e);
         r.last = d; changed = true;
       }
     }
@@ -1190,7 +1207,7 @@ select { width: 100%; border: 1.5px solid var(--line); border-radius: 14px; back
       $("from-main").checked = jar.fromMain;
       if (isBudget) {
         $("link-title").textContent = tr("Count spending in main jar");
-        $("link-help").textContent = tr(jar.fromMain ? "On: what you spend here also comes off your main jar total." : "Off: spending here is tracked only in this budget.");
+        $("link-help").textContent = tr(jar.fromMain ? "On: new spending here also comes off your main jar. You can change it on each expense." : "Off: new spending here counts only in this budget. You can change it on each expense.");
       } else {
         $("link-title").textContent = tr("Take money from main jar");
         $("link-help").textContent = tr(jar.fromMain ? "On: money you add here is moved out of your main jar." : "Off: money you add here is new money and your main jar stays the same.");
@@ -1283,6 +1300,7 @@ select { width: 100%; border: 1.5px solid var(--line); border-radius: 14px; back
     if (c && e.note && sort !== "cat") sub.push(catName(c));
     if (e.link) sub.push(tr("tap to open"));
     if (jar && jar.kind !== "budget" && e.type === "in") sub.push(tr(e.fromMain ? "from main jar" : "new money"));
+    if (jar && jar.kind === "budget" && isOut) sub.push(tr(inMainOf(e, jar) ? "also in main jar" : "budget only"));
     const w = h("span", { class: "when" }, sub.join(" · "), e.recId ? h("span", { class: "rec-mark", text: " · ↻ " + tr("repeats") }) : null);
     const b = h("button", { class: "row" + (e.link ? " link" : ""), type: "button" },
       dot, h("span", { class: "what" }, h("span", { text: title }), w),
@@ -1828,7 +1846,11 @@ select { width: 100%; border: 1.5px solid var(--line); border-radius: 14px; back
 
   // ---- writes ----
   function addEntry(e, jar) {
-    if (jar) { e.fromMain = e.type === "in" && jar.kind !== "budget" ? jar.fromMain : false; jar.entries.push(e); }
+    if (jar) {
+      e.fromMain = e.type === "in" && jar.kind !== "budget" ? jar.fromMain : false;
+      if (jar.kind === "budget" && e.type === "out" && typeof e.inMain !== "boolean") e.inMain = jar.fromMain;
+      jar.entries.push(e);
+    }
     else state.entries.push(e);
   }
   function findEntry(id) {
@@ -1932,11 +1954,19 @@ select { width: 100%; border: 1.5px solid var(--line); border-radius: 14px; back
     $("cat-field").hidden = !showCat || (budget && t === "in");
     if (!catTouched && !editingEntry) entryCat = t === "out" && jar && jar.cat ? jar.cat : guessCat($("note").value, t);
     renderCats();
+    $("inmain-card").hidden = !(budget && t === "out");
+    if (budget && t === "out") setInMain(editingEntry ? inMainOf(editingEntry, jar) : jar.fromMain);
     const hint = $("entry-hint");
     hint.hidden = !(jar && t === "in");
     if (jar) hint.textContent = window.__t(budget ? "Top-ups raise this month's budget. They don't move money." : jar.fromMain ? "This will be taken out of your main jar." : "This counts as new money. Your main jar stays the same.");
     $("note").placeholder = window.__t(t === "in" ? "Paycheck, Wolt shift, gift…" : "Groceries, coffee, rent…");
   }
+  function setInMain(on) {
+    $("entry-inmain").checked = on;
+    $("inmain-title").textContent = tr("Also take off main jar");
+    $("inmain-help").textContent = tr(on ? "On: this expense also comes off your main jar." : "Off: this expense counts only in this budget.");
+  }
+  $("entry-inmain").addEventListener("change", (ev) => setInMain(ev.target.checked));
   function setFreq(f) {
     entryFreq = f;
     document.querySelectorAll("[data-freq]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.freq === f)));
@@ -1985,19 +2015,21 @@ select { width: 100%; border: 1.5px solid var(--line); border-radius: 14px; back
     if (c > MAX) { $("entry-err").textContent = tr("That amount is too large. Check the number and try again."); return; }
     const note = $("note").value.trim().slice(0, 60), date = $("date").value || today();
     const cat = $("cat-field").hidden ? "" : entryCat;
+    const inMain = $("inmain-card").hidden ? undefined : $("entry-inmain").checked;
     if (editingEntry) {
       const f = findEntry(editingEntry.id);
-      if (f) Object.assign(f.list[f.i], { amount: c, note, date, cat });
+      if (f) Object.assign(f.list[f.i], { amount: c, note, date, cat }, inMain === undefined ? {} : { inMain });
       saveLocal(); closeSheets(); render(); return;
     }
     const type = entryType, jar = curJar();
     if (type === "in") audio(); // unlock sound inside the tap
     if (entryFreq) {
       const r = { id: "r" + newId(), type, amount: c, note, cat, freq: entryFreq, anchor: date, last: "", jar: jar ? jar.id : "main" };
+      if (inMain !== undefined) r.inMain = inMain;
       state.recurring.push(r);
       postRecurring(); // posts today's/past occurrences right away
       if (date > today()) setStatus(t("Saved. It starts on {0}.", prettyDate(date)));
-    } else addEntry({ id: newId(), type, amount: c, note, cat, date, at: Date.now() }, jar);
+    } else addEntry(Object.assign({ id: newId(), type, amount: c, note, cat, date, at: Date.now() }, inMain === undefined ? {} : { inMain }), jar);
     saveLocal(); closeSheets(); render();
     if (date <= today()) {
       if (jar && jar.kind === "budget" && type === "out") requestAnimationFrame(flare);
