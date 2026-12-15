@@ -803,9 +803,9 @@ textarea:focus { border-color: var(--accent); }
 <script>
 (function () {
   const LS = "savings-jar-v1";
-  const APP_VERSION = "10";
+  const APP_VERSION = "11";
   const DEFAULT_GOAL = 5000000; // cents
-  const state = { goal: DEFAULT_GOAL, goalDate: "", entries: [], jars: [], recurring: [], limits: {}, currency: "USD", lang: "en", sound: true, current: "main", view: "jar", openRow: null, showAll: false, histShow: "all", histSort: "new", repMonth: "", repOpen: null };
+  const state = { goal: DEFAULT_GOAL, goalDate: "", entries: [], jars: [], recurring: [], limits: {}, currency: "USD", lang: "en", sound: true, current: "main", view: "jar", openRow: null, showAll: false, histShow: "all", histSort: "new", histMonth: false, repMonth: "", repOpen: null };
   const SYM = { USD: "$", ILS: "₪" };
   const MAX = 100000000000;
 
@@ -858,7 +858,7 @@ textarea:focus { border-color: var(--accent); }
     "Moved between jars": "העברות בין צנצנות", "No category (expenses)": "בלי קטגוריה (הוצאות)", "No category (income)": "בלי קטגוריה (הכנסות)",
     "Difference": "הפרש", "Total spent ({0})": "סה״כ הוצאה ({0})", "Total money out ({0})": "סה״כ כסף יוצא ({0})", "Total topped up ({0})": "סה״כ הוטען ({0})",
     "Total money in ({0})": "סה״כ כסף נכנס ({0})", "No money out here yet.": "עוד אין כאן כסף יוצא.", "No money in here yet.": "עוד אין כאן כסף נכנס.",
-    "from a budget": "מתקציב", "tap to open": "לחץ לפתיחה",
+    "from a budget": "מתקציב", "When": "מתי", "All time": "כל הזמן", "Monthly": "חודשי", "Only {0}": "רק {0}", "Nothing yet this month.": "עוד אין כלום החודש.", "tap to open": "לחץ לפתיחה",
     // static screens
     "Open menu": "פתיחת תפריט", "Main jar": "צנצנת ראשית", "Savings Jar": "צנצנת חיסכון", "Total saved": "סה״כ נחסך",
     "Take money from main jar": "לקחת כסף מהצנצנת הראשית", "Money you add here is moved out of your main jar.": "כסף שתוסיף כאן יועבר מהצנצנת הראשית.",
@@ -1086,7 +1086,8 @@ textarea:focus { border-color: var(--accent); }
     try { const c = sessionStorage.getItem("savings-jar-current"); if (c) state.current = c; const v = sessionStorage.getItem("savings-jar-view"); if (v) state.view = v; } catch (e) {}
     try { const hp = JSON.parse(localStorage.getItem("savings-jar-hist") || "{}");
       if (["all", "in", "out"].includes(hp.show)) state.histShow = hp.show;
-      if (["new", "old", "big", "small", "cat", "jar"].includes(hp.sort)) state.histSort = hp.sort; } catch (e) {}
+      if (["new", "old", "big", "small", "cat", "jar"].includes(hp.sort)) state.histSort = hp.sort;
+      state.histMonth = hp.month === true; } catch (e) {}
     if (state.current !== "main" && !state.jars.some(j => j.id === state.current)) state.current = "main";
     if (!["jar", "recurring", "insights", "report"].includes(state.view)) state.view = "jar";
   }
@@ -1360,7 +1361,7 @@ textarea:focus { border-color: var(--accent); }
     li.appendChild(b);
     return li;
   }
-  function saveHistPrefs() { try { localStorage.setItem("savings-jar-hist", JSON.stringify({ show: state.histShow, sort: state.histSort })); } catch (e) {} }
+  function saveHistPrefs() { try { localStorage.setItem("savings-jar-hist", JSON.stringify({ show: state.histShow, sort: state.histSort, month: state.histMonth })); } catch (e) {} }
   // Where a row's money lives, for "By jar" sorting (main jar view only).
   function rowJarName(e) {
     if (e.link) { const j = state.jars.find(x => x.id === e.link); return j ? j.name : tr("Main jar"); }
@@ -1379,6 +1380,12 @@ textarea:focus { border-color: var(--accent); }
   function histTools(jar, total) {
     const budget = jar && jar.kind === "budget";
     const wrap = h("div", { class: "hist-tools" });
+    // When: everything, or only this calendar month
+    const when = h("div", { class: "seg", role: "group", "aria-label": tr("When") });
+    [[false, "All time"], [true, "Monthly"]].forEach(([v, lab]) =>
+      when.append(h("button", { type: "button", class: "neutral", "aria-pressed": String(state.histMonth === v), text: tr(lab),
+        onclick: () => { state.histMonth = v; state.showAll = false; saveHistPrefs(); render(); } })));
+    wrap.append(when);
     const seg = h("div", { class: "seg three", role: "group", "aria-label": tr("Show") });
     [["all", "All"], ["in", budget ? "Top ups" : "Money in"], ["out", budget ? "Spending" : "Money out"]].forEach(([v, lab]) =>
       seg.append(h("button", { type: "button", class: v === "in" ? "in" : v === "out" ? "out" : "neutral", "aria-pressed": String(state.histShow === v), text: tr(lab),
@@ -1417,7 +1424,9 @@ textarea:focus { border-color: var(--accent); }
     wrap.appendChild(histTools(jar, rows.length));
     const show = state.histShow, sort = state.histSort;
     const newest = (a, b) => (b.date || "").localeCompare(a.date || "") || (b.at || 0) - (a.at || 0);
-    let list = rows.filter(e => show === "all" || e.type === show);
+    const thisMonth = monthKey(today());
+    const inPeriod = state.histMonth ? rows.filter(e => monthKey(e.date || "") === thisMonth) : rows;
+    let list = inPeriod.filter(e => show === "all" || e.type === show);
     if (sort === "old") list.sort((a, b) => -newest(a, b));
     else if (sort === "big") list.sort((a, b) => b.amount - a.amount || newest(a, b));
     else if (sort === "small") list.sort((a, b) => a.amount - b.amount || newest(a, b));
@@ -1427,6 +1436,7 @@ textarea:focus { border-color: var(--accent); }
       : t("{0} of {1}", list.length, rows.length);
 
     // Totals for what's on screen, in plain words.
+    if (state.histMonth) wrap.appendChild(h("div", { class: "grp-head" }, h("b", { text: t("Only {0}", monthName(thisMonth)) })));
     const { inc, out } = totals(list);
     if (show === "all") {
       const diff = inc - out;
@@ -1440,14 +1450,14 @@ textarea:focus { border-color: var(--accent); }
           (show === "out" ? "−" : "+") + fmt(show === "out" ? out : inc), show)));
     }
     if (!list.length) {
-      wrap.appendChild(h("div", { class: "empty", text: tr(show === "out" ? "No money out here yet." : "No money in here yet.") }));
+      wrap.appendChild(h("div", { class: "empty", text: tr(state.histMonth && !inPeriod.length ? "Nothing yet this month." : show === "out" ? "No money out here yet." : "No money in here yet.") }));
       return;
     }
 
     const limited = !state.showAll && list.length > 50;
     // Build groups: by month for date sorts, by category / jar when asked, none for amount sorts.
     let groups;
-    if (sort === "new" || sort === "old") {
+    if ((sort === "new" || sort === "old") && !state.histMonth) {
       const m = new Map();
       for (const e of list) { const k = monthKey(e.date || "0000-00"); if (!m.has(k)) m.set(k, []); m.get(k).push(e); }
       groups = [...m].map(([k, items]) => ({ name: k === "0000-00" ? "" : monthName(k), items }));
