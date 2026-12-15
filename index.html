@@ -369,6 +369,20 @@ select { width: 100%; border: 1.5px solid var(--line); border-radius: 14px; back
 [dir="rtl"] .label, [dir="rtl"] .kind, [dir="rtl"] .drawer .sec, [dir="rtl"] .catgrid .grp { letter-spacing: 0; }
 .pdf-page[dir="rtl"] th { text-align: right; }
 .pdf-page[dir="rtl"] td.n, .pdf-page[dir="rtl"] th.n { text-align: left; }
+/* ---- v10: Apple Pay import ---- */
+.ap-btn { align-self: center; display: inline-flex; align-items: center; gap: 8px; }
+.ap-btn svg { width: 16px; height: 16px; }
+#ap-sheet > * { flex-shrink: 0; }
+#ap-list .row { cursor: pointer; }
+#ap-list input[type="checkbox"] { width: 22px; height: 22px; flex: 0 0 auto; accent-color: var(--expense); margin: 0; }
+#ap-list .warn { color: var(--warn); font-size: 0.8rem; }
+#ap-list li.off .what, #ap-list li.off .amt { opacity: 0.5; }
+textarea { width: 100%; min-width: 0; border: 1.5px solid var(--line); border-radius: 14px; background: var(--bg); color: var(--ink); padding: 12px 14px; font: 16px var(--body); resize: vertical; outline: none; }
+textarea:focus { border-color: var(--accent); }
+.ap-help { background: var(--bg); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; }
+.ap-help summary { font-weight: 600; cursor: pointer; }
+.ap-help ol { margin: 10px 0 0; padding-inline-start: 22px; display: flex; flex-direction: column; gap: 8px; line-height: 1.45; font-size: 0.92rem; }
+.ap-help code { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 1px 5px; font-size: 0.9em; direction: ltr; unicode-bidi: isolate; }
 </style>
 </head>
 <body>
@@ -489,6 +503,10 @@ select { width: 100%; border: 1.5px solid var(--line); border-radius: 14px; back
       <span id="add-out-label">Add expense</span>
     </button>
   </section>
+  <button type="button" class="pill ap-btn" id="ap-open">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="13" rx="2.5"/><path d="M3 10h18M7 15h4"/></svg>
+    <span>Add Apple Pay purchases</span>
+  </button>
 
   <section class="ledger">
     <div class="ledger-head"><h2 id="hist-title">History</h2><span class="label num" id="count"></span></div>
@@ -760,12 +778,32 @@ select { width: 100%; border: 1.5px solid var(--line); border-radius: 14px; back
   <button type="button" class="ghost" data-close>Cancel</button>
 </form>
 
+<form class="sheet" id="ap-sheet" hidden novalidate>
+  <div class="grab"></div>
+  <h3>Apple Pay purchases</h3>
+  <p class="hint" id="ap-msg"></p>
+  <ul class="rows" id="ap-list" hidden></ul>
+  <div class="field" id="ap-jar-field" hidden>
+    <label for="ap-jar">Add them to</label>
+    <select id="ap-jar"></select>
+  </div>
+  <div class="err" id="ap-err"></div>
+  <button type="submit" class="primary out" id="ap-save" hidden>Add expenses</button>
+  <div class="field" id="ap-paste-field" hidden>
+    <label for="ap-paste">Paste here</label>
+    <textarea id="ap-paste" rows="3" autocomplete="off" placeholder="Tap and hold, then Paste"></textarea>
+  </div>
+  <button type="button" class="pill" id="ap-read" style="align-self:center">Read again</button>
+  <details class="ap-help" id="ap-help"><summary>How to set it up (one time)</summary><ol id="ap-steps"></ol></details>
+  <button type="button" class="ghost" data-close>Cancel</button>
+</form>
+
 <div class="pdf-host" id="pdf-host" aria-hidden="true"></div>
 
 <script>
 (function () {
   const LS = "savings-jar-v1";
-  const APP_VERSION = "9";
+  const APP_VERSION = "10";
   const DEFAULT_GOAL = 5000000; // cents
   const state = { goal: DEFAULT_GOAL, goalDate: "", entries: [], jars: [], recurring: [], limits: {}, currency: "USD", lang: "en", sound: true, current: "main", view: "jar", openRow: null, showAll: false, histShow: "all", histSort: "new", repMonth: "", repOpen: null };
   const SYM = { USD: "$", ILS: "₪" };
@@ -958,7 +996,19 @@ select { width: 100%; border: 1.5px solid var(--line); border-radius: 14px; back
     "Edit {0}": "עריכת {0}", "Give the budget a name, like Groceries.": "תן לתקציב שם, למשל סופר.", "Give the jar a name, like Vacation.": "תן לצנצנת שם, למשל חופשה.",
     "Enter an amount above {0}0, like 2000.": "הכנס סכום גדול מ־{0}0, למשל 2000.", "Delete {0} and its history?": "למחוק את {0} ואת ההיסטוריה?",
     "The {0} you moved from your main jar goes back to it.": "ה־{0} שהעברת מהצנצנת הראשית יחזרו אליה.",
-    "Spending logged here will no longer count in your main jar.": "הוצאות שנרשמו כאן כבר לא ייספרו בצנצנת הראשית."
+    "Spending logged here will no longer count in your main jar.": "הוצאות שנרשמו כאן כבר לא ייספרו בצנצנת הראשית.",
+    // v10: Apple Pay import
+    "Add Apple Pay purchases": "הוספת קניות מ־Apple Pay", "Apple Pay purchases": "קניות ב־Apple Pay", "Add them to": "להוסיף אל",
+    "Add expenses": "הוספת הוצאות", "Paste here": "הדבק כאן", "Tap and hold, then Paste": "לחיצה ארוכה ואז הדבק", "Read again": "לקרוא שוב",
+    "How to set it up (one time)": "איך מגדירים (פעם אחת)",
+    "Reading your Apple Pay purchases… If a Paste button shows up, tap it.": "קורא את הקניות מ־Apple Pay… אם מופיע כפתור \"הדבק\", לחץ עליו.",
+    "Couldn't read the clipboard. Tap and hold the box below and choose Paste.": "לא הצלחתי לקרוא מהלוח. לחץ לחיצה ארוכה על התיבה למטה ובחר \"הדבק\".",
+    "Nothing from Apple Pay on the clipboard. Set up the shortcut below once, then pay with Apple Pay and come back here.": "אין קניות מ־Apple Pay בלוח. הגדר פעם אחת את הקיצור שלמטה, שלם ב־Apple Pay וחזור לכאן.",
+    "No new purchases. Everything here is already in your jar.": "אין קניות חדשות. הכל כבר נמצא בצנצנת.",
+    "{0} new purchases. Uncheck any you don't want.": "{0} קניות חדשות. בטל את הסימון של מה שלא צריך.",
+    "1 new purchase.": "קנייה חדשה אחת.", "Add 1 expense": "הוספת הוצאה אחת", "Add {0} expenses": "הוספת {0} הוצאות",
+    "Pick at least one purchase.": "סמן לפחות קנייה אחת.", "Added {0} Apple Pay purchases.": "נוספו {0} קניות מ־Apple Pay.",
+    "Different currency ({0}). Check the amount before adding.": "מטבע אחר ({0}). בדוק את הסכום לפני ההוספה."
   };
   const $ = (id) => document.getElementById(id);
   // ---- language ----
@@ -1994,7 +2044,7 @@ select { width: 100%; border: 1.5px solid var(--line); border-radius: 14px; back
   document.querySelectorAll("[data-freq]").forEach(b => b.addEventListener("click", () => setFreq(b.dataset.freq)));
 
   function openSheet(id) { closeDrawer(); $("scrim").hidden = false; $(id).hidden = false; }
-  function closeSheets() { $("scrim").hidden = true; ["entry-sheet", "settings-sheet", "jar-sheet", "rec-sheet", "limit-sheet"].forEach(id => $(id).hidden = true); }
+  function closeSheets() { $("scrim").hidden = true; ["entry-sheet", "settings-sheet", "jar-sheet", "rec-sheet", "limit-sheet", "ap-sheet"].forEach(id => $(id).hidden = true); }
   function openDrawer() { renderDrawer(); $("drawer-scrim").hidden = false; $("drawer").hidden = false; }
   function closeDrawer() { $("drawer-scrim").hidden = true; $("drawer").hidden = true; }
   $("open-menu").addEventListener("click", openDrawer);
@@ -2133,6 +2183,141 @@ select { width: 100%; border: 1.5px solid var(--line); border-radius: 14px; back
     state.jars = state.jars.filter(j => j.id !== id);
     state.recurring.forEach(r => { if (r.jar === id) r.paused = true; });
     editingJar = null; saveLocal(); closeSheets(); goTo("main");
+  });
+
+  // ---- Apple Pay import (v10) ----
+  // An iPhone Shortcuts automation ("Transaction") adds a line like  SJ;₪45.90;Cafe Xoho;2026-12-14T22:05:00+02:00
+  // to a text file and copies the file to the clipboard. Here we read the clipboard, skip lines we already took, and add the rest.
+  const AP_KEY = "savings-jar-applepay";
+  const AP_STEPS = [
+    ["Open the <b>Shortcuts</b> app, go to <b>Automation</b>, tap <b>+</b> and choose <b>Transaction</b>.",
+     "פתח את אפליקציית <b>קיצורים</b>, עבור ל<b>אוטומציה</b>, לחץ <b>+</b> ובחר <b>עסקה</b> (Transaction)."],
+    ["Pick your cards, leave the rest as is, choose <b>Run Immediately</b>, tap <b>Next</b>, then <b>New Blank Automation</b>.",
+     "בחר את הכרטיסים שלך, השאר את השאר כמו שהוא, בחר <b>הפעל מיד</b>, לחץ <b>הבא</b> ואז <b>אוטומציה ריקה חדשה</b>."],
+    ["Add the action <b>Text</b>. Type <code>SJ;</code> then insert the variables <b>Amount</b> <code>;</code> <b>Merchant</b> <code>;</code> <b>Current Date</b>. (If you only see <b>Shortcut Input</b>, insert it and tap it to pick Amount or Merchant.)",
+     "הוסף פעולה <b>טקסט</b> (Text). כתוב <code>SJ;</code> ואחריו הכנס את המשתנים <b>סכום</b> <code>;</code> <b>בית עסק</b> <code>;</code> <b>תאריך נוכחי</b>. (אם מופיע רק <b>קלט הקיצור</b>, הכנס אותו ולחץ עליו כדי לבחור סכום או בית עסק.)"],
+    ["Tap <b>Current Date</b> in the text and set its format to <b>ISO 8601</b>.",
+     "לחץ על <b>תאריך נוכחי</b> בתוך הטקסט ושנה את הפורמט ל־<b>ISO 8601</b>."],
+    ["Add <b>Append to Text File</b>. File path: <code>SavingsJar.txt</code>. Turn on <b>Make New Line</b>.",
+     "הוסף פעולה <b>הוסף לקובץ טקסט</b> (Append to Text File). נתיב הקובץ: <code>SavingsJar.txt</code>. הפעל <b>שורה חדשה</b>."],
+    ["Add <b>Get File</b> with the path <code>SavingsJar.txt</code>, then add <b>Copy to Clipboard</b>. Tap <b>Done</b>.",
+     "הוסף פעולה <b>קבל קובץ</b> (Get File) עם הנתיב <code>SavingsJar.txt</code>, ואז פעולה <b>העתק ללוח</b> (Copy to Clipboard). לחץ <b>סיום</b>."],
+    ["From now on: after you pay, open the jar, tap <b>Add Apple Pay purchases</b> and tap <b>Paste</b> if iPhone asks.",
+     "מעכשיו: אחרי תשלום, פתח את הצנצנת, לחץ <b>הוספת קניות מ־Apple Pay</b> ואז <b>הדבק</b> אם האייפון שואל."]
+  ];
+  let apItems = [];
+  const apSeen = () => { try { const d = JSON.parse(localStorage.getItem(AP_KEY) || "{}"); return Array.isArray(d.seen) ? d.seen : []; } catch (e) { return []; } };
+  function apMarkSeen(keys) {
+    const seen = apSeen(); const have = new Set(seen);
+    for (const k of keys) if (!have.has(k)) { seen.push(k); have.add(k); }
+    try { localStorage.setItem(AP_KEY, JSON.stringify({ seen: seen.slice(-2000) })); } catch (e) {}
+  }
+  // "₪1,234.50", "1.234,50 ₪", "$12", "‏45.90 ‏₪" -> cents
+  function apAmount(txt) {
+    let s = String(txt).replace(/[^\d.,]/g, "");
+    if (!/\d/.test(s)) return NaN;
+    const lc = s.lastIndexOf(","), ld = s.lastIndexOf(".");
+    let dec = "";
+    if (lc >= 0 && ld >= 0) dec = lc > ld ? "," : ".";
+    else if (lc >= 0) dec = (s.match(/,/g).length === 1 && /,\d{1,2}$/.test(s)) ? "," : "";
+    else if (ld >= 0) dec = s.match(/\./g).length === 1 ? "." : "";
+    const [whole, frac] = dec ? [s.slice(0, s.lastIndexOf(dec)), s.slice(s.lastIndexOf(dec) + 1)] : [s, ""];
+    const v = parseFloat(whole.replace(/[.,]/g, "") + "." + (frac || "0"));
+    return isFinite(v) ? Math.round(v * 100) : NaN;
+  }
+  function apCurrency(txt) {
+    if (/₪|ILS|ש["״]ח|שקל/i.test(txt)) return "ILS";
+    if (/\$|USD/i.test(txt)) return "USD";
+    const m = String(txt).match(/[€£¥]|\b[A-Z]{3}\b/); return m ? m[0] : "";
+  }
+  function apParse(text) {
+    const seen = new Set(apSeen()), got = new Set(), items = []; let any = false;
+    for (const raw of String(text || "").split(/\r?\n/)) {
+      const line = raw.replace(/[‎‏‪-‮⁦-⁩﻿]/g, "").trim();
+      const m = line.match(/^SJ\s*;(.*)$/i); if (!m) continue;
+      const parts = m[1].split(";").map(x => x.trim());
+      const amount = apAmount(parts[0]); if (!(amount > 0) || amount > MAX) continue;
+      any = true;
+      let rest = parts.slice(1), date = today();
+      const dm = rest.length && rest[rest.length - 1].match(/(\d{4})-(\d\d)-(\d\d)/);
+      if (dm) { rest = rest.slice(0, -1); const d = dm[1] + "-" + dm[2] + "-" + dm[3]; if (d <= today()) date = d; }
+      if (seen.has(line) || got.has(line)) continue;
+      got.add(line);
+      const cur = apCurrency(parts[0]);
+      items.push({ key: line, amount, note: (rest.join(";").trim() || "Apple Pay").slice(0, 60), date, foreign: cur && cur !== state.currency ? cur : "", on: !(cur && cur !== state.currency) });
+    }
+    return { items, any };
+  }
+  function apShow(text, failed) {
+    const r = apParse(text);
+    apItems = r.items;
+    const list = $("ap-list"); list.replaceChildren();
+    $("ap-err").textContent = "";
+    if (failed && !r.any) {
+      $("ap-msg").textContent = tr("Couldn't read the clipboard. Tap and hold the box below and choose Paste.");
+      $("ap-paste-field").hidden = false;
+    } else if (!r.any) {
+      $("ap-msg").textContent = tr("Nothing from Apple Pay on the clipboard. Set up the shortcut below once, then pay with Apple Pay and come back here.");
+      $("ap-help").open = true;
+    } else if (!apItems.length) {
+      $("ap-msg").textContent = tr("No new purchases. Everything here is already in your jar.");
+    } else {
+      $("ap-msg").textContent = apItems.length === 1 ? tr("1 new purchase.") : t("{0} new purchases. Uncheck any you don't want.", apItems.length);
+      $("ap-paste-field").hidden = true;
+    }
+    for (const it of apItems) {
+      const cb = h("input", { type: "checkbox", "aria-label": it.note });
+      cb.checked = it.on;
+      const li = h("li", { class: it.on ? "" : "off" });
+      cb.addEventListener("change", () => { it.on = cb.checked; li.className = it.on ? "" : "off"; apCount(); });
+      li.append(h("label", { class: "row" }, cb,
+        h("span", { class: "what" }, h("span", { text: it.note }),
+          h("span", { class: "when", text: prettyDate(it.date) }),
+          it.foreign ? h("span", { class: "warn", text: t("Different currency ({0}). Check the amount before adding.", it.foreign) }) : null),
+        h("span", { class: "amt out num", text: "−" + fmt(it.amount) })));
+      list.append(li);
+    }
+    list.hidden = !apItems.length; $("ap-jar-field").hidden = !apItems.length; $("ap-save").hidden = !apItems.length;
+    apCount();
+  }
+  function apCount() {
+    const n = apItems.filter(i => i.on).length;
+    $("ap-save").textContent = n === 1 ? tr("Add 1 expense") : t("Add {0} expenses", n);
+  }
+  function apRead() {
+    $("ap-msg").textContent = tr("Reading your Apple Pay purchases… If a Paste button shows up, tap it.");
+    if (!(navigator.clipboard && navigator.clipboard.readText)) { apShow("", true); return; }
+    // Must be called straight from the tap, or iPhone won't offer Paste.
+    navigator.clipboard.readText().then(txt => apShow(txt, false), () => apShow("", true));
+  }
+  function openApplePay() {
+    const sel = $("ap-jar"); sel.replaceChildren(h("option", { value: "main", text: tr("Main jar") }));
+    for (const j of state.jars) sel.append(h("option", { value: j.id, text: j.name }));
+    sel.value = state.current;
+    $("ap-steps").replaceChildren(...AP_STEPS.map(s => { const li = document.createElement("li"); li.innerHTML = he() ? s[1] : s[0]; return li; }));
+    $("ap-help").open = false; $("ap-paste").value = ""; $("ap-paste-field").hidden = true;
+    apItems = []; $("ap-list").hidden = true; $("ap-jar-field").hidden = true; $("ap-save").hidden = true; $("ap-err").textContent = "";
+    openSheet("ap-sheet");
+    apRead();
+  }
+  $("ap-open").addEventListener("click", openApplePay);
+  $("ap-read").addEventListener("click", apRead);
+  $("ap-paste").addEventListener("input", () => { if (/SJ\s*;/i.test($("ap-paste").value)) apShow($("ap-paste").value, false); });
+  $("ap-sheet").addEventListener("submit", (ev) => {
+    ev.preventDefault();
+    const pick = apItems.filter(i => i.on);
+    if (!pick.length) { $("ap-err").textContent = tr("Pick at least one purchase."); return; }
+    const id = $("ap-jar").value, jar = id === "main" ? null : state.jars.find(j => j.id === id) || null;
+    const now = Date.now();
+    pick.forEach((it, k) => {
+      const cat = jar && jar.kind === "budget" && jar.cat ? jar.cat : guessCat(it.note, "out");
+      addEntry({ id: newId(), type: "out", amount: it.amount, note: it.note, cat, date: it.date, at: now + k, via: "applepay" }, jar);
+    });
+    apMarkSeen(apItems.map(i => i.key));
+    saveLocal(); closeSheets();
+    if (state.current !== id) goTo(id); else render();
+    setStatus(t("Added {0} Apple Pay purchases.", pick.length));
+    if (jar && jar.kind === "budget") requestAnimationFrame(flare);
   });
 
   // ---- static text: remember the English of every text node / label once, swap on language change ----
