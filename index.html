@@ -158,7 +158,7 @@ header.top { justify-content: flex-start; gap: 12px; }
 header.top .brand { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .kind { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); font-weight: 600; display: block; }
 .jar { width: 80px; height: 110px; overflow: visible; }
-.jar.pulse { animation: pulse 0.45s ease-out; }
+.jar.pulse, .balance.pulse { animation: pulse 0.45s ease-out; }
 @keyframes pulse { 0% { transform: scale(1); } 40% { transform: scale(1.08) rotate(-2deg); } 100% { transform: scale(1); } }
 .fill-level { transition: transform 0.9s cubic-bezier(.3,.7,.4,1); }
 #blackhole .spin { transform-origin: 32px 84px; animation: spin 6s linear infinite; }
@@ -215,7 +215,7 @@ header.top .brand { flex: 1; min-width: 0; overflow: hidden; text-overflow: elli
 .confirm p { margin: 0; font-size: 0.9rem; line-height: 1.4; }
 .confirm .chips { justify-content: flex-end; }
 .row.link .dot { background: var(--line); color: var(--muted); }
-@media (prefers-reduced-motion: reduce) { .drawer { animation: none; } #blackhole .spin, #blackhole .spin2 { animation: none; } .jar.pulse { animation: none; } .fill-level { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .drawer { animation: none; } #blackhole .spin, #blackhole .spin2 { animation: none; } .jar.pulse, .balance.pulse { animation: none; } .fill-level { transition: none; } }
 
 /* ---- v6: budgets (candle), monthly jars, recurring, insights, reports ---- */
 :root { --wax: #fff3d6; --wax-edge: #c9a96a; --flame: #f59a23; --flame-core: #ffe08a; --hot: #e5482b; --warn: #b4540f; --warn-soft: #fbe9d6; --good: #1f7a4d; --good-soft: #d8ebe1; }
@@ -401,7 +401,6 @@ li.off .st-cat { display: none; }
 .ap-help ol { margin: 10px 0 0; padding-inline-start: 22px; display: flex; flex-direction: column; gap: 8px; line-height: 1.45; font-size: 0.92rem; }
 .ap-help code { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 1px 5px; font-size: 0.9em; direction: ltr; unicode-bidi: isolate; }
 .money input:focus-visible { outline: none; } /* the frame around it already lights up */
-.logo { width: 36px; height: 36px; border-radius: 9px; flex: 0 0 auto; }
 /* ---- v14: calmer home, tucked-away tools, start over ---- */
 .bal-row { display: flex; align-items: center; gap: 10px; }
 .bal-row .icon-btn { width: 44px; height: 44px; border: 0; background: none; color: var(--muted); flex: 0 0 auto; }
@@ -463,7 +462,6 @@ body { background: var(--page); color: var(--on-page); }
     <button class="icon-btn" id="open-menu" aria-label="Open menu">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
     </button>
-    <img class="logo" id="logo" src="icon-192.png?v=16" alt="" width="36" height="36">
     <div class="brand"><span class="kind" id="jar-kind">Main jar</span><span id="jar-title">Savings Jar</span></div>
   </header>
 
@@ -613,10 +611,10 @@ body { background: var(--page); color: var(--on-page); }
   <!-- ===== insights ===== -->
   <div class="page" id="view-insights" hidden>
     <h2 class="ttl">Insights</h2>
-    <p class="ai-note">Your phone reads your history and looks for patterns: spending pace, categories that jumped, small buys that add up, weekends, cash dips before payday, and how you're doing against your goal. It all runs on this phone. For a deeper read, tap <b>Ask Claude</b> to send a summary to your Claude chat.</p>
+    <p class="ai-note">Your phone reads your history and looks for patterns: spending pace, categories that jumped, small buys that add up, weekends, and cash dips before payday. It all runs on this phone. For a deeper read, tap <b>Ask Claude</b> to send a summary to your Claude chat.</p>
     <div id="ins-list" class="page" style="gap:10px"></div>
     <button type="button" class="primary" id="ask-claude">Ask Claude about my spending</button>
-    <p class="hint" id="ask-hint">This copies a short summary (totals by category, recurring items, goal) and opens Claude with it. Nothing is sent until you tap.</p>
+    <p class="hint" id="ask-hint">This copies a short summary (totals by category, recurring items, savings goals) and opens Claude with it. Nothing is sent until you tap.</p>
   </div>
 
   <!-- ===== report ===== -->
@@ -746,16 +744,6 @@ body { background: var(--page); color: var(--on-page); }
       <button type="button" class="in" id="snd-off" aria-pressed="false">Off</button>
     </div>
   </div>
-  <div class="field">
-    <label for="goal">Main jar goal</label>
-    <div class="money"><span class="cur-sym">$</span><input id="goal" inputmode="decimal" autocomplete="off" class="num"></div>
-  </div>
-  <div class="field">
-    <label for="goal-date">Reach it by (optional)</label>
-    <input type="date" id="goal-date">
-  </div>
-  <div class="err" id="goal-err"></div>
-  <button type="submit" class="primary">Save</button>
   <div class="over">
     <button type="button" class="pill danger" id="fresh-open">Start over</button>
     <p class="hint">Erases everything you've logged and starts again from what you have now.</p>
@@ -892,10 +880,6 @@ body { background: var(--page); color: var(--on-page); }
     <div class="money"><span class="cur-sym">$</span><input id="worth" inputmode="decimal" autocomplete="off" placeholder="0" class="num"></div>
     <p class="hint">Your bank balance, minus any card bill that hasn't come out yet.</p>
   </div>
-  <div class="field" id="worth-goal-field">
-    <label for="worth-goal">What I want to save up to</label>
-    <div class="money"><span class="cur-sym">$</span><input id="worth-goal" inputmode="decimal" autocomplete="off" class="num"></div>
-  </div>
   <div class="err" id="worth-err"></div>
   <button type="submit" class="primary in" id="worth-save"></button>
   <button type="button" class="ghost" data-close>Cancel</button>
@@ -961,9 +945,8 @@ body { background: var(--page); color: var(--on-page); }
 <script>
 (function () {
   const LS = "savings-jar-v1";
-  const APP_VERSION = "17";
-  const DEFAULT_GOAL = 5000000; // cents
-  const state = { goal: DEFAULT_GOAL, goalDate: "", start: { amount: 0, at: 0, date: "" }, freshAsked: false, entries: [], jars: [], recurring: [], limits: {}, currency: "ILS", lang: "en", sound: true, current: "main", view: "jar", openRow: null, showAll: false, histShow: "all", histSort: "new", histMonth: false, histOpen: false, repMonth: "", repOpen: null };
+  const APP_VERSION = "18";
+  const state = { start: { amount: 0, at: 0, date: "" }, freshAsked: false, entries: [], jars: [], recurring: [], limits: {}, currency: "ILS", lang: "en", sound: true, current: "main", view: "jar", openRow: null, showAll: false, histShow: "all", histSort: "new", histMonth: false, histOpen: false, repMonth: "", repOpen: null };
   const SYM = { USD: "$", ILS: "₪" };
   const MAX = 100000000000;
 
@@ -1024,10 +1007,10 @@ body { background: var(--page); color: var(--on-page); }
     "Recurring": "קבועים", "Add a recurring expense": "הוספת הוצאה קבועה", "Add recurring income": "הוספת הכנסה קבועה",
     "Recurring items add themselves on their date each time you open the app. Mark any expense as recurring when you add it, or edit an old one.": "תשלומים קבועים נרשמים לבד בתאריך שלהם בכל פעם שפותחים את האפליקציה. אפשר לסמן כל הוצאה כקבועה כשמוסיפים אותה.",
     "Insights": "תובנות",
-    "Your phone reads your history and looks for patterns: spending pace, categories that jumped, small buys that add up, weekends, cash dips before payday, and how you're doing against your goal. It all runs on this phone. For a deeper read, tap": "הטלפון קורא את ההיסטוריה שלך ומחפש דפוסים: קצב הוצאות, קטגוריות שקפצו, קניות קטנות שמצטברות, סופי שבוע, ירידה ביתרה לפני המשכורת, ואיך אתה עומד ביעד. הכול רץ על הטלפון הזה. לניתוח מעמיק יותר, לחץ על",
+    "Your phone reads your history and looks for patterns: spending pace, categories that jumped, small buys that add up, weekends, and cash dips before payday. It all runs on this phone. For a deeper read, tap": "הטלפון קורא את ההיסטוריה שלך ומחפש דפוסים: קצב הוצאות, קטגוריות שקפצו, קניות קטנות שמצטברות, סופי שבוע, וירידה ביתרה לפני המשכורת. הכול רץ על הטלפון הזה. לניתוח מעמיק יותר, לחץ על",
     "Ask Claude": "שאל את Claude", "to send a summary to your Claude chat.": "כדי לשלוח סיכום לצ׳אט שלך עם Claude.",
     "Ask Claude about my spending": "לשאול את Claude על ההוצאות שלי",
-    "This copies a short summary (totals by category, recurring items, goal) and opens Claude with it. Nothing is sent until you tap.": "זה מעתיק סיכום קצר (סכומים לפי קטגוריה, תשלומים קבועים, יעד) ופותח את Claude איתו. שום דבר לא נשלח עד שלוחצים.",
+    "This copies a short summary (totals by category, recurring items, savings goals) and opens Claude with it. Nothing is sent until you tap.": "זה מעתיק סיכום קצר (סכומים לפי קטגוריה, תשלומים קבועים, יעדי חיסכון) ופותח את Claude איתו. שום דבר לא נשלח עד שלוחצים.",
     "Monthly report": "דוח חודשי", "Previous month": "חודש קודם", "Next month": "חודש הבא", "Save as PDF": "שמירה כ־PDF", "Open PDF": "פתיחת ה־PDF",
     "Tap a category to see what's in it and set a monthly limit. Limits show up as Goal and Left to spend in the PDF.": "לחץ על קטגוריה כדי לראות מה יש בה ולקבוע תקרה חודשית. התקרות מופיעות בדוח כ״יעד״ ו״נשאר להוציא״.",
     "Saved on this phone.": "נשמר בטלפון הזה.", "Savings": "חיסכון", "Budgets": "תקציבים", "New jar or budget": "צנצנת או תקציב חדש",
@@ -1036,7 +1019,7 @@ body { background: var(--page); color: var(--on-page); }
     "Paycheck, groceries, gas…": "משכורת, סופר, דלק…", "Category": "קטגוריה", "Repeats": "חוזר", "Once": "פעם אחת", "Weekly": "שבועי", "Monthly": "חודשי", "Yearly": "שנתי",
     "Date": "תאריך", "First date": "תאריך ראשון", "Save income": "שמירת הכנסה", "Delete": "מחיקה", "Cancel": "ביטול",
     "Language": "שפה", "Currency": "מטבע", "$ Dollars": "$ דולרים", "₪ Shekels": "₪ שקלים", "Coin sound": "צליל מטבעות", "On": "פועל", "Off": "כבוי",
-    "Main jar goal": "יעד הצנצנת הראשית", "Reach it by (optional)": "להגיע אליו עד (לא חובה)", "Save": "שמירה",
+    "Save": "שמירה",
     "Your entries are saved on this phone only. If you don't hear the coin sound, check that your phone isn't on silent.": "הרשומות נשמרות רק בטלפון הזה. אם לא שומעים את צליל המטבעות, בדוק שהטלפון לא על שקט.",
     "Close": "סגירה", "New jar": "צנצנת חדשה", "New budget": "תקציב חדש", "This is a budget": "זה תקציב", "Off: a jar you fill up to save for something.": "כבוי: צנצנת שממלאים כדי לחסוך למשהו.",
     "Name": "שם", "Vacation, new phone, car…": "חופשה, טלפון חדש, רכב…", "Goal": "יעד", "Category for spending here": "קטגוריה להוצאות כאן",
@@ -1114,7 +1097,7 @@ body { background: var(--page); color: var(--on-page); }
     "Aiming for 20% means keeping about {0} a month.": "יעד של 20% אומר לשמור בערך {0} בחודש.",
     "Small buys add up: {0}": "קניות קטנות מצטברות: {0}",
     "{0} times in the last 30 days, {1} total. Cutting it in half keeps about {2} a month": "{0} פעמים ב־30 הימים האחרונים, {1} בסך הכול. חיתוך בחצי ישאיר בערך {2} בחודש",
-    ", or {0} by your goal date.": ", או {0} עד תאריך היעד.",
+   
     "Weekends cost you {0}× more per day": "סופי השבוע עולים לך פי {0} ליום",
     "Fridays and Saturdays average {0} a day vs {1} on other days. Setting a weekend amount before Friday helps.": "בשישי ושבת יוצא בממוצע {0} ליום, לעומת {1} בשאר הימים. כדאי לקבוע סכום לסוף השבוע לפני שישי.",
     "Heads up: you may dip to {0} around {1}": "שים לב: היתרה עלולה לרדת ל־{0} בסביבות {1}",
@@ -1129,10 +1112,10 @@ body { background: var(--page); color: var(--on-page); }
     "Add recurring": "הוספת קבוע", "{0} budget is burned out": "התקציב {0} כבה",
     "You're {0} over, with {1} days until it relights.": "חרגת ב־{0}, ונשארו {1} ימים עד שיידלק מחדש.", "{0} is burning fast": "{0} נשרף מהר",
     "{0}% used with {1}% of the month gone. At this pace it runs out {2}. Try {3} a day.": "נוצלו {0}% כשעברו {1}% מהחודש. בקצב הזה ייגמר ב־{2}. נסה {3} ליום.",
-    "To reach {0} by {1} you need about {2} a month for {3} months.": "כדי להגיע ל־{0} עד {1} צריך בערך {2} בחודש במשך {3} חודשים.",
-    "Lately you've kept about {0} a month.": "לאחרונה שמרת בערך {0} בחודש.", "You're on track for your goal": "אתה בדרך ליעד",
-    "Your goal needs {0} more a month": "היעד דורש עוד {0} בחודש", "Your goal pace": "הקצב ליעד", "Set a goal date": "קבע תאריך יעד",
-    "Add a date in Settings and I'll tell you how much to keep each month.": "הוסף תאריך בהגדרות ואגיד לך כמה לשמור כל חודש.", "Open Settings": "פתיחת הגדרות",
+   
+   
+   
+   
     "{0} recent expenses have no category": "ל־{0} הוצאות אחרונות אין קטגוריה",
     "Tap them in your history and pick one. Categories make the report and these insights much sharper. New entries get a category guessed from the name.": "לחץ עליהן בהיסטוריה ובחר קטגוריה. קטגוריות הופכות את הדוח והתובנות להרבה יותר מדויקים. לרשומות חדשות הקטגוריה מנוחשת לפי השם.",
     "Biggest want this month: {0}": "הרצון הכי גדול החודש: {0}", "{0} on {1}.": "{0} ב־{1}.",
@@ -1145,7 +1128,7 @@ body { background: var(--page); color: var(--on-page); }
     "Paycheck, Wolt shift, gift…": "משכורת, משמרת וולט, מתנה…", "Groceries, coffee, rent…": "סופר, קפה, שכר דירה…", "Delete this entry": "מחיקת הרשומה", "Tap again to delete": "לחץ שוב כדי למחוק",
     "This repeats ({0}). Change or stop it under Recurring.": "זה חוזר ({0}). אפשר לשנות או לעצור תחת ״קבועים״.",
     "Enter an amount above {0}0, like 25 or 1200.50.": "הכנס סכום גדול מ־{0}0, למשל 25 או 1200.50.", "That amount is too large. Check the number and try again.": "הסכום גדול מדי. בדוק ונסה שוב.",
-    "Saved. It starts on {0}.": "נשמר. מתחיל ב־{0}.", "Enter a goal above {0}0, like 50000.": "הכנס יעד גדול מ־{0}0, למשל 50000.",
+    "Saved. It starts on {0}.": "נשמר. מתחיל ב־{0}.",
     // jar sheet
     "The {0} of each month": "ב־{0} בכל חודש", "The last day of each month": "ביום האחרון של כל חודש",
     "On: money to spend, shown as a candle that burns down as you spend. When it's gone, it's gone.": "פועל: כסף להוצאה, שמוצג כנר שנשרף ככל שמוציאים. כשהוא נגמר, הוא נגמר.",
@@ -1197,11 +1180,11 @@ body { background: var(--page); color: var(--on-page); }
     "Import my purchases": "ייבוא הקניות שלי", "Apple Pay": "Apple Pay", "Upload the Excel file from Max. Purchases you already have are skipped.": "העלאת קובץ האקסל ממקס. קניות שכבר קיימות לא ייכנסו שוב.",
     "On. New purchases come in by themselves when you open the app.": "פעיל. קניות חדשות נכנסות לבד כשפותחים את האפליקציה.", "Set it up once and purchases come in by themselves.": "מגדירים פעם אחת והקניות נכנסות לבד.",
     "Correct my balance": "תיקון היתרה שלי", "What do you have right now?": "כמה יש לך עכשיו?", "Plus or minus": "פלוס או מינוס", "I have": "יש לי", "I'm in the minus": "אני במינוס",
-    "Your bank balance, minus any card bill that hasn't come out yet.": "היתרה בבנק, פחות חיוב אשראי שעוד לא ירד.", "What I want to save up to": "כמה אני רוצה לחסוך",
+    "Your bank balance, minus any card bill that hasn't come out yet.": "היתרה בבנק, פחות חיוב אשראי שעוד לא ירד.",
     "Start over": "התחלה מחדש", "Start": "התחלה", "Keep my data": "להשאיר את הנתונים", "Erases everything you've logged and starts again from what you have now.": "מוחק את כל מה שרשמת ומתחיל שוב ממה שיש לך עכשיו.",
     "The app is simpler now": "האפליקציה פשוטה יותר עכשיו", "Want to start over with empty data? Nothing is erased unless you say so.": "רוצה להתחיל מחדש עם נתונים ריקים? שום דבר לא נמחק בלי אישור שלך.",
     "Start with what you have now": "מתחילים ממה שיש לך עכשיו", "Enter your balance once. After that, just log what you spend and earn.": "מזינים את היתרה פעם אחת. אחר כך רק רושמים מה הוצאת ומה הרווחת.", "Enter my balance": "הזנת היתרה שלי",
-    "This erases all your data on this phone: {0} entries, {1} jars and budgets, {2} recurring items. It can't be undone. Your goal, language and Apple Pay link stay.": "זה מוחק את כל הנתונים שלך בטלפון הזה: {0} רישומים, {1} צנצנות ותקציבים, {2} קבועים. אי אפשר לבטל את זה. היעד, השפה והקישור ל־Apple Pay נשארים.",
+    "This erases all your data on this phone: {0} entries, {1} jars and budgets, {2} recurring items. It can't be undone. Your language and Apple Pay link stay.": "זה מוחק את כל הנתונים שלך בטלפון הזה: {0} רישומים, {1} צנצנות ותקציבים, {2} קבועים. אי אפשר לבטל את זה. השפה והקישור ל־Apple Pay נשארים.",
     "Erase everything and start over": "מחיקת הכול והתחלה מחדש", "Tap again to erase everything": "לחץ שוב כדי למחוק הכול", "One moment…": "רגע…", "All set. You're starting fresh.": "מוכן. מתחילים מחדש.",
     "Enter what you have now. 0 is fine too.": "הזן כמה יש לך עכשיו. גם 0 זה בסדר.",
     "From before you started ({0})": "מלפני שהתחלת ({0})", "You already had these when you entered your balance, so they stay off unless you tick them.": "הקניות האלה כבר היו כשהזנת את היתרה, ולכן הן לא מסומנות אלא אם תסמן אותן.",
@@ -1267,8 +1250,6 @@ body { background: var(--page); color: var(--on-page); }
       const raw = localStorage.getItem(LS);
       if (raw) {
         const d = JSON.parse(raw);
-        if (typeof d.goal === "number" && d.goal > 0) state.goal = d.goal;
-        if (typeof d.goalDate === "string") state.goalDate = d.goalDate;
         if (d.currency === "USD" || d.currency === "ILS") state.currency = d.currency;
         if (d.lang === "he" || d.lang === "en") state.lang = d.lang;
         if (typeof d.sound === "boolean") state.sound = d.sound;
@@ -1306,7 +1287,7 @@ body { background: var(--page); color: var(--on-page); }
     state.autoCat = true; saveLocal();
   }
   function saveLocal() {
-    try { localStorage.setItem(LS, JSON.stringify({ autoCat: !!state.autoCat, start: state.start, freshAsked: state.freshAsked, lang: state.lang, goal: state.goal, goalDate: state.goalDate, currency: state.currency, sound: state.sound, entries: state.entries, jars: state.jars, recurring: state.recurring, limits: state.limits })); } catch (e) {}
+    try { localStorage.setItem(LS, JSON.stringify({ autoCat: !!state.autoCat, start: state.start, freshAsked: state.freshAsked, lang: state.lang, currency: state.currency, sound: state.sound, entries: state.entries, jars: state.jars, recurring: state.recurring, limits: state.limits })); } catch (e) {}
   }
 
   // ---- periods (monthly reset) ----
@@ -1436,7 +1417,7 @@ body { background: var(--page); color: var(--on-page); }
     $("snd-off").setAttribute("aria-pressed", String(!state.sound));
     ["jar", "recurring", "insights", "report"].forEach(v => $("view-" + v).hidden = state.view !== v);
     const jar = curJar();
-    $("go-home").hidden = state.view === "jar" && !jar; $("logo").hidden = !$("go-home").hidden;
+    $("go-home").hidden = state.view === "jar" && !jar;
     document.body.dataset.mode = state.view === "jar" && jar && jar.kind === "budget" ? "budget" : "save";
     if (state.view === "jar") renderJar();
     else {
@@ -1461,7 +1442,7 @@ body { background: var(--page); color: var(--on-page); }
     $("fix-bal").hidden = !!jar; $("imp-open").hidden = !!jar;
     renderFresh(jar);
     $("jar-title").textContent = jar ? jar.name : tr("Savings Jar");
-    $("goal-card").hidden = !!isBudget;
+    $("goal-card").hidden = !jar || !!isBudget; // My money is only a balance; goals live in their own jars
     $("budget-card").hidden = !isBudget;
     $("link-card").hidden = !jar;
     $("jar-tools").hidden = !jar;
@@ -1492,7 +1473,8 @@ body { background: var(--page); color: var(--on-page); }
       $("add-out-label").textContent = tr(jar ? "Spend from jar" : "Add expense");
       const mk = monthKey(today());
       $("sub").textContent = (jar ? t("{0} in · {1} out", fmt(inc), fmt(out)) : t("{0} spent this month", fmt(totals(rows.filter(e => e.type === "out" && !e.transfer && monthKey(e.date || "") === mk)).out))) + (jar && jar.reset ? " · " + t("empties {0}", prettyDate(st.period.next)) : "");
-      const goal = jar ? jar.goal : state.goal;
+      if (jar) {
+      const goal = jar.goal;
       const saved = Math.max(0, bal);
       const frac = goal > 0 ? Math.min(1, saved / goal) : 0;
       const pct = goal > 0 ? (saved / goal) * 100 : 0;
@@ -1505,6 +1487,7 @@ body { background: var(--page); color: var(--on-page); }
       left.classList.toggle("neg", bal < 0);
       left.textContent = bal < 0 ? t("You're {0} in the minus", fmt(-bal, true))
         : saved >= goal ? tr("Goal reached. Nice work!") : t("{0} to go", fmt(goal - saved));
+      }
     }
     $("hist-title").textContent = tr(jar && jar.reset ? "This month" : state.histOpen ? "History" : "Latest");
     renderRows(rows, jar);
@@ -1728,13 +1711,13 @@ body { background: var(--page); color: var(--on-page); }
       const b = h("button", { type: "button", class: "jar-link", "aria-current": String(state.view === "jar" && state.current === it.id) });
       const right = budget ? t("{0} left", fmt0(it.bal)) : fmt(it.bal);
       b.append(h("span", { class: "top-line" }, h("span", { class: "nm" }, it.name, it.reset ? h("span", { class: "tag", text: "↻" }) : null), h("span", { class: "bl num" + (it.bal < 0 ? " neg" : ""), text: right })));
-      const w = budget ? Math.max(0, Math.min(100, it.bal / it.limit * 100)) : Math.min(100, Math.max(0, it.bal) / it.goal * 100);
-      b.append(h("span", { class: "mini" }, h("i", { class: budget ? "budget" + (w < 20 ? " low" : "") : "", style: "width:" + w + "%" })));
+      const w = budget ? Math.max(0, Math.min(100, it.bal / it.limit * 100)) : it.goal ? Math.min(100, Math.max(0, it.bal) / it.goal * 100) : 0;
+      if (it.goal || budget) b.append(h("span", { class: "mini" }, h("i", { class: budget ? "budget" + (w < 20 ? " low" : "") : "", style: "width:" + w + "%" })));
       b.addEventListener("click", () => { goTo(it.id); closeDrawer(); });
       return b;
     };
     const list = $("jar-list"); list.replaceChildren();
-    list.append(mk({ id: "main", name: tr("My money"), goal: state.goal, bal: mainBal() }));
+    list.append(mk({ id: "main", name: tr("My money"), bal: mainBal() }));
     const blist = $("budget-list"); blist.replaceChildren();
     for (const j of state.jars) {
       const st = jarState(j);
@@ -2046,7 +2029,7 @@ body { background: var(--page); color: var(--on-page); }
     const since = addDays(T, -30), small = {};
     ex.filter(e => e.date >= since && e.amount <= 8000).forEach(e => { const k = norm(e.note) || ("cat:" + (e.cat || "")); if (k === "cat:") return; (small[k] = small[k] || { n: 0, s: 0, label: e.note || catName(CAT[e.cat]) }).n++; small[k].s += e.amount; });
     const top = Object.values(small).filter(x => x.n >= 4).sort((a, b) => b.s - a.s)[0];
-    if (top) add("tip", "☕", t("Small buys add up: {0}", top.label), t("{0} times in the last 30 days, {1} total. Cutting it in half keeps about {2} a month", top.n, fmt0(top.s), fmt0(top.s / 2)) + (state.goalDate && state.goalDate > T ? t(", or {0} by your goal date.", fmt0(top.s / 2 * Math.max(1, monthsUntil(state.goalDate)))) : "."));
+    if (top) add("tip", "☕", t("Small buys add up: {0}", top.label), t("{0} times in the last 30 days, {1} total. Cutting it in half keeps about {2} a month", top.n, fmt0(top.s), fmt0(top.s / 2)) + ".");
     // 5. weekend vs weekday (Fri + Sat)
     const since60 = addDays(T, -60); let we = 0, wd = 0;
     ex.filter(e => e.date >= since60 && e.cat !== "housing" && e.cat !== "bills" && !e.recId).forEach(e => { const g = pdate(e.date).getDay(); if (g === 5 || g === 6) we += e.amount; else wd += e.amount; });
@@ -2073,15 +2056,6 @@ body { background: var(--page); color: var(--on-page); }
       if (st.left <= 0) add("warn", "🕯️", t("{0} budget is burned out", j.name), t("You're {0} over, with {1} days until it relights.", fmt0(-st.left), p.daysLeft));
       else if (used > p.elapsed + 0.15) { const rate = st.out / p.gone; add("warn", "🔥", t("{0} is burning fast", j.name), t("{0}% used with {1}% of the month gone. At this pace it runs out {2}. Try {3} a day.", Math.round(used * 100), Math.round(p.elapsed * 100), prettyDate(addDays(T, Math.floor(st.left / rate))), fmt0(st.left / p.daysLeft))); }
     }
-    // 8. goal pace
-    const saved = mainBal();
-    if (state.goalDate && state.goalDate > T) {
-      const months = monthsUntil(state.goalDate), need = Math.max(0, state.goal - saved) / months;
-      const m3 = [1, 2, 3].map(k => monthData(shiftMonth(mk, -k))).filter(x => x.incTotal || x.spent);
-      const avg = m3.length ? m3.reduce((s, x) => s + x.saved, 0) / m3.length : null;
-      const body = t("To reach {0} by {1} you need about {2} a month for {3} months.", fmt0(state.goal), prettyDate(state.goalDate), fmt0(need), Math.round(months)) + (avg !== null ? " " + t("Lately you've kept about {0} a month.", fmt0(avg)) : "");
-      add(avg !== null && avg >= need ? "good" : "tip", "🎯", avg !== null && avg >= need ? tr("You're on track for your goal") : avg !== null ? t("Your goal needs {0} more a month", fmt0(need - avg)) : tr("Your goal pace"), body);
-    } else add("info", "🎯", tr("Set a goal date"), tr("Add a date in Settings and I'll tell you how much to keep each month."), { label: tr("Open Settings"), fn: () => openSettings() });
     // 9. uncategorized
     const unc = ex.filter(e => !e.cat && e.date >= since60).length;
     if (unc >= 3) add("info", "🏷️", t("{0} recent expenses have no category", unc), tr("Tap them in your history and pick one. Categories make the report and these insights much sharper. New entries get a category guessed from the name."));
@@ -2091,7 +2065,6 @@ body { background: var(--page); color: var(--on-page); }
     const order = { warn: 0, tip: 1, good: 2, info: 3 };
     return L.sort((a, b) => order[a.tone] - order[b.tone]);
   }
-  const monthsUntil = (s) => Math.max(1, daysBetween(today(), s) / 30.44);
   const lastFullCat = (c) => monthData(shiftMonth(monthKey(today()), -1)).byCat[c]?.total || 0;
   function quickBudget(cat, amount) {
     const j = { id: "j" + newId(), name: catName(CAT[cat]), goal: Math.max(10000, amount || 50000), fromMain: true, entries: [], kind: "budget", reset: 1, leftover: true, cat };
@@ -2109,13 +2082,15 @@ body { background: var(--page); color: var(--on-page); }
     const mk = monthKey(today()), lines = [];
     if (he()) lines.push("Please answer in Hebrew.");
     lines.push("I use a savings app. Here is my data (currency " + state.currency + "). Please spot spending patterns and give me 3-5 specific, practical changes, with how much each would save per month.");
-    lines.push("Goal: save " + fmt0(state.goal) + (state.goalDate ? " by " + state.goalDate : "") + ". Current main balance: " + fmt0(mainBal()) + ".");
+    lines.push("Current balance: " + fmt0(mainBal()) + ".");
     for (let k = 2; k >= 0; k--) {
       const d = monthData(shiftMonth(mk, -k)); if (!d.incTotal && !d.spent) continue;
       const cats = Object.entries(d.byCat).sort((a, b) => b[1].total - a[1].total).map(([id, v]) => (CAT[id] ? CAT[id].name : "Uncategorized") + " " + fmt0(v.total)).join(", ");
       lines.push(monthName(d.key) + (k === 0 ? " (so far)" : "") + ": in " + fmt0(d.incTotal) + ", needs " + fmt0(d.needs) + ", wants " + fmt0(d.wants) + ". By category: " + cats + ".");
     }
     const rec = state.recurring.filter(r => !r.paused);
+    const gs = state.jars.filter(j => j.kind !== "budget");
+    if (gs.length) lines.push("Savings goals: " + gs.map(j => j.name + " " + fmt0(jarState(j).bal) + " of " + fmt0(j.goal)).join("; ") + ".");
     if (rec.length) lines.push("Recurring: " + rec.map(r => (r.note || (CAT[r.cat] || {}).name || "item") + " " + (r.type === "in" ? "+" : "-") + fmt0(r.amount) + " " + freqText(r).toLowerCase()).join("; ") + ".");
     const bs = state.jars.filter(j => j.kind === "budget");
     if (bs.length) lines.push("Budgets: " + bs.map(j => { const st = jarState(j); return j.name + " " + fmt0(st.out) + " of " + fmt0(st.limit) + " used"; }).join("; ") + ".");
@@ -2178,7 +2153,7 @@ body { background: var(--page); color: var(--on-page); }
   function dropCoins(amountCents) {
     const ctx = audio();
     const n = Math.max(3, Math.min(8, Math.round(Math.log10(Math.max(100, amountCents / 100)) * 2)));
-    const jarEl = $("jar");
+    const jarEl = $(curJar() ? "jar" : "balance"); // no jar picture on My money: coins land on the balance
     const r = jarEl.getBoundingClientRect();
     const landing = [];
     if (reduceMotion() || !r.width || !jarEl.animate) { if (ctx) chaChing(ctx, ctx.currentTime + 0.02); return; }
@@ -2343,21 +2318,15 @@ body { background: var(--page); color: var(--on-page); }
 
   // settings
   function openSettings() {
-    $("goal").value = (state.goal / 100).toLocaleString("en-US", { maximumFractionDigits: 2 });
-    $("goal-date").value = state.goalDate || "";
-    $("goal-err").textContent = ""; openSheet("settings-sheet");
+openSheet("settings-sheet");
   }
   $("open-settings").addEventListener("click", openSettings);
   document.querySelectorAll("[data-cur]").forEach(b => b.addEventListener("click", () => { state.currency = b.dataset.cur; saveLocal(); render(); }));
   document.querySelectorAll("[data-lang]").forEach(b => b.addEventListener("click", () => { state.lang = b.dataset.lang; saveLocal(); render(); dayOpts(); }));
   $("snd-on").addEventListener("click", () => { state.sound = true; saveLocal(); render(); const ctx = audio(); if (ctx) chaChing(ctx, ctx.currentTime + 0.02); });
   $("snd-off").addEventListener("click", () => { state.sound = false; saveLocal(); render(); });
-  $("settings-sheet").addEventListener("submit", (ev) => {
-    ev.preventDefault();
-    const c = parseMoney($("goal").value);
-    if (!(c > 0) || c > MAX) { $("goal-err").textContent = t("Enter a goal above {0}0, like 50000.", SYM[state.currency]); return; }
-    state.goal = c; state.goalDate = $("goal-date").value || ""; saveLocal(); render(); closeSheets();
-  });
+  $("settings-sheet").addEventListener("submit", (ev) => { ev.preventDefault(); closeSheets(); });
+
 
   // jars & budgets
   let editingJar = null;
@@ -2868,12 +2837,10 @@ body { background: var(--page); color: var(--on-page); }
     const wipe = $("worth-wipe"); wipe.hidden = mode !== "fresh";
     if (mode === "fresh") {
       const n = allExpenses().length + allIncome().length;
-      wipe.textContent = t("This erases all your data on this phone: {0} entries, {1} jars and budgets, {2} recurring items. It can't be undone. Your goal, language and Apple Pay link stay.", n, state.jars.length, state.recurring.length);
+      wipe.textContent = t("This erases all your data on this phone: {0} entries, {1} jars and budgets, {2} recurring items. It can't be undone. Your language and Apple Pay link stay.", n, state.jars.length, state.recurring.length);
     }
     $("worth").value = fix ? (Math.abs(bal) / 100).toLocaleString("en-US", { maximumFractionDigits: 2 }) : "";
     worthSign(fix && bal < 0); worthWas = $("worth").value + worthNeg;
-    $("worth-goal-field").hidden = fix;
-    $("worth-goal").value = (state.goal / 100).toLocaleString("en-US", { maximumFractionDigits: 2 });
     $("worth-err").textContent = ""; $("worth-save").className = "primary " + (mode === "fresh" ? "out" : "in"); worthDisarm();
     openSheet("worth-sheet"); setTimeout(() => $("worth").focus(), 60);
   }
@@ -2894,10 +2861,10 @@ body { background: var(--page); color: var(--on-page); }
       return Array.isArray(items) ? items.reduce((m, r) => Math.max(m, Number(r.id) || 0), 0) : 0;
     } catch (e) { return 0; } finally { clearTimeout(timer); }
   }
-  function wipeAll(amount, goal, newest) {
+  function wipeAll(amount, newest) {
     const now = new Date();
     freshGen++;
-    Object.assign(state, { entries: [], jars: [], recurring: [], limits: {}, autoCat: true, freshAsked: true, goal, start: { amount, at: now.getTime(), date: iso(now) },
+    Object.assign(state, { entries: [], jars: [], recurring: [], limits: {}, autoCat: true, freshAsked: true, start: { amount, at: now.getTime(), date: iso(now) },
       current: "main", view: "jar", showAll: false, histOpen: false, histShow: "all", histSort: "new", histMonth: false, repMonth: "", repOpen: null });
     try { [ST_KEY, "savings-jar-hist"].forEach(k => localStorage.removeItem(k)); ["savings-jar-current", "savings-jar-view"].forEach(k => sessionStorage.removeItem(k)); } catch (e) {}
     // Keep the inbox link. Keep only today's pasted lines, which may have no time on them to tell old from new.
@@ -2907,9 +2874,8 @@ body { background: var(--page); color: var(--on-page); }
   $("worth-sheet").addEventListener("submit", async (ev) => {
     ev.preventDefault();
     if (worthBusy) return;
-    const b = $("worth-save"), c = parseMoney($("worth").value), goal = $("worth-goal-field").hidden ? state.goal : parseMoney($("worth-goal").value);
+    const b = $("worth-save"), c = parseMoney($("worth").value);
     if (!(c >= 0) || c > MAX) { $("worth-err").textContent = tr("Enter what you have now. 0 is fine too."); return; }
-    if (!(goal > 0) || goal > MAX) { $("worth-err").textContent = t("Enter a goal above {0}0, like 50000.", SYM[state.currency]); return; }
     $("worth-err").textContent = "";
     const amount = worthNeg ? -c : c;
     if (worthMode === "fix") {
@@ -2924,7 +2890,7 @@ body { background: var(--page); color: var(--on-page); }
     const newest = await apNewest();
     worthBusy = false; worthDisarm();
     if ($("worth-sheet").hidden) return; // closed while waiting: nothing is erased
-    wipeAll(amount, goal, newest);
+    wipeAll(amount, newest);
     closeSheets(); render(); window.scrollTo(0, 0); setStatus(tr("All set. You're starting fresh."));
     if (amount > 0) { audio(); requestAnimationFrame(() => dropCoins(amount)); }
   });
