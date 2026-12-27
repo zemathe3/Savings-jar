@@ -2281,11 +2281,19 @@ textarea:focus { border-color: var(--accent); }
     }
     return { items, any };
   }
+  // A purchase that already came in from a card statement: tag it instead of adding it twice.
+  function apMatchStatement(it) {
+    for (const list of [state.entries].concat(state.jars.map(j => j.entries)))
+      for (const e of list)
+        if (e.type === "out" && e.via === "statement" && !e.apId && e.amount === it.amount && Math.abs(daysBetween(e.date, it.date)) <= 1) return e;
+    return null;
+  }
   function apAdd(it, jar, at) {
+    if (it.apId) { const m = apMatchStatement(it); if (m) { m.apId = it.apId; return false; } }
     const cat = jar && jar.kind === "budget" && jar.cat ? jar.cat : guessCat(it.note, "out");
     const e = { id: newId(), type: "out", amount: it.amount, note: it.note, cat, date: it.date, at, via: "applepay" };
     if (it.apId) e.apId = it.apId;
-    addEntry(e, jar);
+    addEntry(e, jar); return true;
   }
 
   // ---- inbox: the shortcut posts each purchase online; the app pulls new ones by itself ----
@@ -2301,15 +2309,16 @@ textarea:focus { border-color: var(--accent); }
       if (!res.ok) throw new Error("HTTP " + res.status);
       const data = await res.json();
       const rows = Array.isArray(data.items) ? data.items : [];
-      let max = after, added = 0; const hold = [], now = Date.now();
+      let max = after, added = 0, matched = 0; const hold = [], now = Date.now();
       for (const r of rows) {
         const id = Number(r.id) || 0; if (id <= after) continue;
         if (id > max) max = id;
         const it = apParseLine(r.line); if (!it) continue;
         it.apId = id; it.key = "inbox:" + id;
-        if (it.foreign) hold.push(it); else apAdd(it, null, now + added++);
+        if (it.foreign) hold.push(it); else if (apAdd(it, null, now + added)) added++; else matched++;
       }
       apPut({ after: max, pending: apPending().concat(hold).slice(-200) });
+      if (matched && !added) saveLocal();
       if (added) { saveLocal(); render(); setStatus(added === 1 ? tr("Added 1 Apple Pay purchase.") : t("Added {0} Apple Pay purchases.", added)); }
       else if (hold.length) render();
       return { added, held: hold.length };
