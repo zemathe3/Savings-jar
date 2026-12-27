@@ -937,7 +937,7 @@ li.off .st-cat { display: none; }
     <label for="st-jar">Add them to</label>
     <select id="st-jar"></select>
   </div>
-  <p class="warn" id="st-bal" hidden></p>
+  <p class="hint" id="st-bal" hidden></p>
   <div class="err" id="st-err"></div>
   <button type="submit" class="primary out" id="st-save" hidden>Add expenses</button>
   <details class="ap-help" id="st-help"><summary>How to get the file from Max</summary><ol>
@@ -1177,8 +1177,8 @@ li.off .st-cat { display: none; }
     "Add {0} from the statement": "הוספת {0} מהפירוט", "Done": "סיום", "Update the app": "עדכון האפליקציה",
     "Statement added: {0} new.": "הפירוט נוסף: {0} חדשות.", "Everything matches the statement.": "הכול תואם לפירוט.",
     "Select all ({0})": "בחירת הכול ({0})", "{0} left out: already in the app, or needs a check first.": "{0} לא נכללות: כבר באפליקציה, או שצריך לבדוק קודם.",
-    "{0} of these are from before you entered your balance. Adding them makes it {1} lower.": "{0} מאלה הן מלפני שהזנת את היתרה שלך. ההוספה תוריד את היתרה ב־{1}.",
-    "{0} of these are from before you entered your balance. Adding them makes it {1} higher.": "{0} מאלה הן מלפני שהזנת את היתרה שלך. ההוספה תעלה את היתרה ב־{1}.",
+    "{0} of these are from before you entered your balance. They count in your spending, and your balance stays the same.": "{0} מאלה הן מלפני שהזנת את היתרה שלך. הן נספרות בהוצאות, והיתרה לא משתנה.",
+    "not taken off your balance": "לא יורד מהיתרה",
     "Undo last upload ({0} added {1})": "ביטול ההעלאה האחרונה ({0} נוספו {1})", "Tap again to remove them": "לחץ שוב כדי להסיר אותן", "Last upload removed.": "ההעלאה האחרונה הוסרה.",
     "How to get the file from Max": "איך מורידים את הקובץ ממקס", "Sign in at max.co.il and open your list of transactions.": "היכנס ל־max.co.il ופתח את פירוט העסקאות.",
     "Pick the month and download it as Excel. On iPhone it goes to the Files app.": "בחר חודש והורד אותו כאקסל. באייפון הוא נשמר באפליקציית קבצים.",
@@ -1340,7 +1340,7 @@ li.off .st-cat { display: none; }
     for (const j of state.jars) {
       if (j.kind === "budget") {
         for (const e of j.entries) if (e.type === "out" && inMainOf(e, j))
-          rows.push({ id: "bd-" + e.id, type: "out", amount: e.amount, note: (e.note || tr("Spent")) + " · " + j.name, date: e.date, at: e.at, link: j.id, cat: e.cat || j.cat });
+          rows.push({ id: "bd-" + e.id, type: "out", amount: e.amount, note: (e.note || tr("Spent")) + " · " + j.name, date: e.date, at: e.at, link: j.id, cat: e.cat || j.cat, early: e.early });
         continue;
       }
       for (const e of j.entries) if (e.type === "in" && e.fromMain)
@@ -1358,7 +1358,8 @@ li.off .st-cat { display: none; }
     return { inc, out, bal: inc - out };
   }
   // What the person has: the balance they started from, plus everything logged since.
-  const mainBal = () => state.start.amount + totals(mainRows()).bal;
+  // Purchases from before the starting balance (e.early) count as spending, but that balance already includes them.
+  const mainBal = () => state.start.amount + totals(mainRows().filter(e => !e.early)).bal;
   // Every real expense / income across all jars (no transfers), used by reports and insights.
   function allExpenses() {
     const list = [];
@@ -1447,7 +1448,7 @@ li.off .st-cat { display: none; }
     const st = jar ? jarState(jar) : null;
     const rows = jar ? st.rows : mainRows();
     const { inc, out } = totals(rows);
-    const bal = jar ? st.bal : state.start.amount + inc - out;
+    const bal = jar ? st.bal : mainBal();
 
     $("jar-kind").textContent = jar ? tr(isBudget ? "Budget" : jar.reset ? "Monthly jar" : "Side jar") : "";
     $("fix-bal").hidden = !!jar; $("imp-open").hidden = !!jar;
@@ -1553,6 +1554,7 @@ li.off .st-cat { display: none; }
     const title = e.note || (c ? catName(c) : tr(isOut ? (jar ? "Spent" : "Expense") : (jar ? "Added" : "Income")));
     const sub = [prettyDate(e.date)];
     if (c && e.note && sort !== "cat") sub.push(catName(c));
+    if (e.early) sub.push(tr("not taken off your balance"));
     if (e.link) sub.push(tr("tap to open"));
     if (jar && jar.kind !== "budget" && e.type === "in") sub.push(tr(e.fromMain ? "from main jar" : "new money"));
     if (jar && jar.kind === "budget" && isOut) sub.push(tr(inMainOf(e, jar) ? "also in main jar" : "budget only"));
@@ -2304,6 +2306,7 @@ li.off .st-cat { display: none; }
     if (editingEntry) {
       const f = findEntry(editingEntry.id);
       if (f) Object.assign(f.list[f.i], { amount: c, note, date, cat }, inMain === undefined ? {} : { inMain });
+      if (f && date >= state.start.date) delete f.list[f.i].early; // moved to after the starting balance, so it counts again
       saveLocal(); closeSheets(); render(); return;
     }
     const type = entryType, jar = curJar();
@@ -2704,6 +2707,8 @@ li.off .st-cat { display: none; }
   }
   // Select all skips what would be wrong to add blindly: likely duplicates and other currencies.
   const stSafe = () => stRows.filter(r => r.state !== "have" && r.state !== "maybe" && r.cur === state.currency);
+  // Bought before the starting balance was entered, and going to the main jar or a budget (a side jar has its own balance).
+  const stEarly = (r, jar) => !!state.start.date && r.date < state.start.date && (!jar || jar.kind === "budget");
   function stCount() {
     const n = stRows.filter(r => r.on).length, gone = stGone.some(g => g.on), dates = stRows.map(r => r.date).sort();
     $("st-msg").textContent = t("{0} on the statement, {1} to {2}: {3} to add, {4} already in the app.", stRows.length, prettyDate(dates[0]), prettyDate(dates[dates.length - 1]), n, stRows.filter(r => r.state === "have").length);
@@ -2712,12 +2717,10 @@ li.off .st-cat { display: none; }
     $("st-all").checked = on > 0 && on === safe.length; $("st-all").indeterminate = on > 0 && on < safe.length;
     $("st-all-label").textContent = t("Select all ({0})", safe.length);
     $("st-all-note").hidden = !out; $("st-all-note").textContent = t("{0} left out: already in the app, or needs a check first.", out);
-    // The starting balance already includes older purchases, so say what adding them does to it.
-    const where = $("st-jar").value, jar = state.jars.find(j => j.id === where), hitsMain = !jar || (jar.kind === "budget" && jar.fromMain);
-    const early = state.start.date ? stRows.filter(r => r.on && r.date < state.start.date && (hitsMain || (r.type === "in" && jar.kind === "budget"))) : [];
-    const net = early.reduce((sum, r) => sum + (r.type === "out" ? r.amount : -r.amount), 0);
-    $("st-bal").hidden = !net;
-    if (net) $("st-bal").textContent = t(net > 0 ? "{0} of these are from before you entered your balance. Adding them makes it {1} lower." : "{0} of these are from before you entered your balance. Adding them makes it {1} higher.", early.length, fmt(Math.abs(net), true));
+    const jar = state.jars.find(j => j.id === $("st-jar").value);
+    const early = stRows.filter(r => r.on && stEarly(r, jar)).length;
+    $("st-bal").hidden = !early;
+    $("st-bal").textContent = t("{0} of these are from before you entered your balance. They count in your spending, and your balance stays the same.", early);
     $("st-save").textContent = n ? t("Add {0} from the statement", n) : tr(gone ? "Update the app" : "Done");
     $("st-jar-field").hidden = !n;
   }
@@ -2809,6 +2812,7 @@ li.off .st-cat { display: none; }
       if (r.type === "in" && jar && jar.kind === "budget") jar = null; // a refund is money back, not a budget top-up
       const e = { id: newId(), type: r.type, amount: r.amount, note: r.merchant, cat: r.cat, date: r.date, at: now + k, via: "statement", imp: r.key, batch };
       if (r.pend) e.pend = true;
+      if (stEarly(r, jar)) e.early = true;
       if (where === "auto" && jar) e.inMain = true;
       addEntry(e, jar);
       e.fromMain = false;
