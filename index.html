@@ -11,9 +11,9 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="#f2f5f1" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0f1512" media="(prefers-color-scheme: dark)">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="icon" type="image/png" href="icon-192.png">
-<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=14">
+<link rel="icon" type="image/png" href="icon-192.png?v=14">
+<link rel="manifest" href="manifest.webmanifest?v=14">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Inter:wght@400;500;600&display=swap">
 <style>
@@ -398,24 +398,80 @@ li.off .st-cat { display: none; }
 .ap-help summary { font-weight: 600; cursor: pointer; }
 .ap-help ol { margin: 10px 0 0; padding-inline-start: 22px; display: flex; flex-direction: column; gap: 8px; line-height: 1.45; font-size: 0.92rem; }
 .ap-help code { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 1px 5px; font-size: 0.9em; direction: ltr; unicode-bidi: isolate; }
+.money input:focus-visible { outline: none; } /* the frame around it already lights up */
+.logo { width: 36px; height: 36px; border-radius: 9px; flex: 0 0 auto; }
+/* ---- v14: calmer home, tucked-away tools, start over ---- */
+.bal-row { display: flex; align-items: center; gap: 10px; }
+.bal-row .icon-btn { width: 44px; height: 44px; border: 0; background: none; color: var(--muted); flex: 0 0 auto; }
+.bal-row .icon-btn svg { width: 19px; height: 19px; }
+.hero .label { text-transform: none; letter-spacing: 0; font-size: 0.95rem; font-weight: 500; }
+.imp-btn { align-self: center; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px 18px; }
+.imp-btn svg { width: 17px; height: 17px; }
+.imp-btn.todo { border-color: var(--warn); color: var(--warn); }
+.imports { flex-direction: column; flex-wrap: nowrap; gap: 10px; }
+.imp-choice { display: flex; align-items: center; gap: 14px; width: 100%; text-align: start; border: 1px solid var(--line); border-radius: 16px; background: var(--bg); color: var(--ink); font: inherit; padding: 16px; cursor: pointer; }
+.imp-choice svg { width: 24px; height: 24px; flex: 0 0 auto; color: var(--accent); }
+.imp-choice > span { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.imp-choice b { font-weight: 600; }
+.imp-choice small { font-size: 0.85rem; color: var(--muted); line-height: 1.35; }
+.fresh-card { background: var(--accent-soft); border-radius: var(--r); padding: 18px; display: flex; flex-direction: column; gap: 6px; }
+.fresh-card b { font-family: var(--display); font-size: 1.15rem; font-weight: 700; }
+.fresh-card p { margin: 0 0 8px; font-size: 0.92rem; line-height: 1.45; }
+.fresh-card .chips .pill { min-height: 44px; }
+.fresh-card .go { background: var(--accent); border-color: var(--accent); color: var(--bg); font-weight: 600; }
+.see-all { align-self: center; margin-top: 4px; min-height: 44px; }
+#rows-wrap { display: flex; flex-direction: column; gap: 8px; }
+.more { border: 1px solid var(--line); border-radius: 14px; background: var(--bg); }
+.more > summary { padding: 14px; cursor: pointer; list-style: none; display: flex; align-items: center; gap: 10px; font-size: 0.95rem; }
+.more > summary::-webkit-details-marker { display: none; }
+.more > summary::after { content: ""; width: 8px; height: 8px; margin-inline-start: auto; margin-inline-end: 3px; border: solid var(--muted); border-width: 0 2px 2px 0; transform: rotate(45deg); flex: 0 0 auto; }
+.more[open] > summary::after { transform: rotate(225deg); }
+.more > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 14px; }
+.more-body { display: flex; flex-direction: column; gap: 16px; padding: 2px 14px 14px; }
+.more-body .chip { background: var(--surface); }
+.more-body .chip[aria-pressed="true"] { background: var(--ink); }
+.more-body .seg, .more-body input[type="date"] { background: var(--surface); }
+.drawer .more { border: 0; background: none; }
+.drawer .more > summary { padding: 12px; font-weight: 500; font-size: 1rem; }
+#entry-sheet > *, #worth-sheet > *, #settings-sheet > * { flex-shrink: 0; }
+#worth-sheet .hint, #worth-wipe { margin: 0; }
+#worth-wipe { font-size: 0.92rem; line-height: 1.45; padding: 12px 14px; border-radius: 14px; background: var(--expense-soft); }
+.over { border-top: 1px solid var(--line); padding-top: 16px; display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
+.over .hint { margin: 0; }
+[dir="rtl"] #go-home svg { transform: scaleX(-1); }
 </style>
 </head>
 <body>
 
 <div class="app">
   <header class="top">
+    <button class="icon-btn" id="go-home" aria-label="Back to my money" hidden>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg>
+    </button>
     <button class="icon-btn" id="open-menu" aria-label="Open menu">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
     </button>
+    <img class="logo" id="logo" src="icon-192.png?v=14" alt="" width="36" height="36">
     <div class="brand"><span class="kind" id="jar-kind">Main jar</span><span id="jar-title">Savings Jar</span></div>
   </header>
 
   <!-- ===== jar / budget view ===== -->
   <div class="page" id="view-jar">
+  <section class="fresh-card" id="fresh-card" hidden>
+    <b id="fresh-title"></b>
+    <p id="fresh-text"></p>
+    <div class="chips">
+      <button type="button" class="pill go" id="fresh-go"></button>
+      <button type="button" class="pill" id="fresh-no">Keep my data</button>
+    </div>
+  </section>
   <section class="hero">
-    <div class="label" id="bal-label">Total saved</div>
-    <div class="balance num" id="balance">$0.00</div>
-    <div class="sub num" id="sub">$0 in · $0 out</div>
+    <div class="label" id="bal-label">I have now</div>
+    <div class="bal-row">
+      <div class="balance num" id="balance">$0.00</div>
+      <button type="button" class="icon-btn" id="fix-bal" aria-label="Correct my balance"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg></button>
+    </div>
+    <div class="sub num" id="sub"></div>
   </section>
 
   <section class="goal-card" aria-label="Goal progress" id="goal-card">
@@ -459,7 +515,7 @@ li.off .st-cat { display: none; }
     </div>
     <div class="goal-text">
       <div class="pct num" id="pct">0%</div>
-      <div class="goal-line num"><b id="saved-of">$0</b> of <span id="goal-amt">$50,000</span></div>
+      <div class="goal-line num" id="goal-line"></div>
       <div class="bar"><i id="bar"></i></div>
       <div class="left num" id="left">$50,000 to go</div>
     </div>
@@ -518,16 +574,10 @@ li.off .st-cat { display: none; }
       <span id="add-out-label">Add expense</span>
     </button>
   </section>
-  <div class="imports">
-  <button type="button" class="pill ap-btn" id="st-open">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7 9l5-5 5 5M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>
-    <span>Upload card statement</span>
+  <button type="button" class="pill imp-btn" id="imp-open">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v12M7 11l5 5 5-5M4 20h16"/></svg>
+    <span id="imp-label">Import my purchases</span>
   </button>
-  <button type="button" class="pill ap-btn" id="ap-open">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="13" rx="2.5"/><path d="M3 10h18M7 15h4"/></svg>
-    <span>Add Apple Pay purchases</span>
-  </button>
-  </div>
 
   <section class="ledger">
     <div class="ledger-head"><h2 id="hist-title">History</h2><span class="label num" id="count"></span></div>
@@ -579,24 +629,11 @@ li.off .st-cat { display: none; }
 
 <div class="drawer-scrim" id="drawer-scrim" hidden></div>
 <nav class="drawer" id="drawer" hidden aria-label="Menu">
-  <h4>Savings Jar</h4>
-  <div class="sec">Savings</div>
+  <h4>Menu</h4>
   <div id="jar-list"></div>
   <div class="sec" id="budget-sec" hidden>Budgets</div>
   <div id="budget-list"></div>
-  <button type="button" class="plain add" id="new-jar">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
-    New jar or budget
-  </button>
   <hr>
-  <button type="button" class="plain" data-view="recurring">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v4h-4"/></svg>
-    Recurring <span class="cnt" id="rec-cnt"></span>
-  </button>
-  <button type="button" class="plain" data-view="insights">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg>
-    Insights
-  </button>
   <button type="button" class="plain" data-view="report">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/></svg>
     Reports
@@ -605,7 +642,22 @@ li.off .st-cat { display: none; }
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>
     Settings
   </button>
-  <div class="ver">Version <span id="app-version">7</span> · Saved on this phone</div>
+  <details class="more" id="menu-more">
+    <summary>More tools</summary>
+  <button type="button" class="plain" data-view="recurring">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v4h-4"/></svg>
+    Recurring <span class="cnt" id="rec-cnt"></span>
+  </button>
+  <button type="button" class="plain" data-view="insights">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg>
+    Insights
+  </button>
+  <button type="button" class="plain add" id="new-jar">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+    New jar or budget
+  </button>
+  </details>
+  <div class="ver">Version <span id="app-version">14</span> · Saved on this phone</div>
 </nav>
 
 <div class="scrim" id="scrim" hidden></div>
@@ -625,6 +677,9 @@ li.off .st-cat { display: none; }
     <label for="note">What was it? (optional)</label>
     <input type="text" id="note" maxlength="60" placeholder="Paycheck, groceries, gas…" autocomplete="off">
   </div>
+  <details class="more" id="entry-more">
+  <summary><span id="entry-sum"></span></summary>
+  <div class="more-body">
   <div class="field" id="cat-field">
     <label>Category</label>
     <div class="catgrid" id="cat-grid"></div>
@@ -642,6 +697,8 @@ li.off .st-cat { display: none; }
     <label for="date" id="date-label">Date</label>
     <input type="date" id="date">
   </div>
+  </div>
+  </details>
   <div class="link-card" style="padding:12px 14px" id="inmain-card" hidden>
     <div class="txt"><b id="inmain-title">Also take off main jar</b><span id="inmain-help"></span></div>
     <label class="switch" aria-label="Also take off main jar">
@@ -684,18 +741,16 @@ li.off .st-cat { display: none; }
     <label for="goal">Main jar goal</label>
     <div class="money"><span class="cur-sym">$</span><input id="goal" inputmode="decimal" autocomplete="off" class="num"></div>
   </div>
-  <div class="chips">
-    <button type="button" class="pill" data-goal="10000"><span class="cur-sym">$</span>10,000</button>
-    <button type="button" class="pill" data-goal="25000"><span class="cur-sym">$</span>25,000</button>
-    <button type="button" class="pill" data-goal="50000"><span class="cur-sym">$</span>50,000</button>
-    <button type="button" class="pill" data-goal="100000"><span class="cur-sym">$</span>100,000</button>
-  </div>
   <div class="field">
     <label for="goal-date">Reach it by (optional)</label>
     <input type="date" id="goal-date">
   </div>
   <div class="err" id="goal-err"></div>
   <button type="submit" class="primary">Save</button>
+  <div class="over">
+    <button type="button" class="pill danger" id="fresh-open">Start over</button>
+    <p class="hint">Erases everything you've logged and starts again from what you have now.</p>
+  </div>
   <p class="hint">Your entries are saved on this phone only. If you don't hear the coin sound, check that your phone isn't on silent.</p>
   <button type="button" class="ghost" data-close>Close</button>
 </form>
@@ -799,6 +854,44 @@ li.off .st-cat { display: none; }
   <button type="button" class="ghost" data-close>Cancel</button>
 </form>
 
+<div class="sheet" id="imp-sheet" hidden>
+  <div class="grab"></div>
+  <h3>Import my purchases</h3>
+  <div class="imports">
+    <button type="button" class="imp-choice" id="ap-open">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="13" rx="2.5"/><path d="M3 10h18M7 15h4"/></svg>
+      <span><b>Apple Pay</b><small id="ap-sub"></small></span>
+    </button>
+    <button type="button" class="imp-choice" id="st-open">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7 9l5-5 5 5M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>
+      <span><b>Card statement</b><small>Upload the Excel file from Max. Purchases you already have are skipped.</small></span>
+    </button>
+  </div>
+  <button type="button" class="ghost" data-close>Close</button>
+</div>
+
+<form class="sheet" id="worth-sheet" hidden novalidate>
+  <div class="grab"></div>
+  <h3 id="worth-title"></h3>
+  <p id="worth-wipe" hidden></p>
+  <div class="field">
+    <label for="worth">What do you have right now?</label>
+    <div class="seg" role="group" aria-label="Plus or minus">
+      <button type="button" class="in" id="worth-plus" aria-pressed="true">I have</button>
+      <button type="button" class="out" id="worth-minus" aria-pressed="false">I'm in the minus</button>
+    </div>
+    <div class="money"><span class="cur-sym">$</span><input id="worth" inputmode="decimal" autocomplete="off" placeholder="0" class="num"></div>
+    <p class="hint">Your bank balance, minus any card bill that hasn't come out yet.</p>
+  </div>
+  <div class="field" id="worth-goal-field">
+    <label for="worth-goal">What I want to save up to</label>
+    <div class="money"><span class="cur-sym">$</span><input id="worth-goal" inputmode="decimal" autocomplete="off" class="num"></div>
+  </div>
+  <div class="err" id="worth-err"></div>
+  <button type="submit" class="primary in" id="worth-save"></button>
+  <button type="button" class="ghost" data-close>Cancel</button>
+</form>
+
 <form class="sheet" id="ap-sheet" hidden novalidate>
   <div class="grab"></div>
   <h3>Apple Pay purchases</h3>
@@ -833,6 +926,7 @@ li.off .st-cat { display: none; }
   <p class="warn" id="st-bill" hidden></p>
   <ul class="rows" id="st-list" hidden></ul>
   <details class="ap-help" id="st-have" hidden><summary id="st-have-sum"></summary><ul class="rows" id="st-have-list"></ul></details>
+  <details class="ap-help" id="st-old" hidden><summary id="st-old-sum"></summary><p class="hint">These are already part of what you had when you started, so they aren't added.</p><ul class="rows" id="st-old-list"></ul></details>
   <details class="ap-help" id="st-gone" hidden><summary id="st-gone-sum"></summary><p class="hint">These were waiting for approval last time and this file doesn't have them. The shop may have cancelled them or charged a different amount. Tick the ones to remove.</p><ul class="rows" id="st-gone-list"></ul></details>
   <div class="field" id="st-jar-field" hidden>
     <label for="st-jar">Add them to</label>
@@ -854,9 +948,9 @@ li.off .st-cat { display: none; }
 <script>
 (function () {
   const LS = "savings-jar-v1";
-  const APP_VERSION = "13";
+  const APP_VERSION = "14";
   const DEFAULT_GOAL = 5000000; // cents
-  const state = { goal: DEFAULT_GOAL, goalDate: "", entries: [], jars: [], recurring: [], limits: {}, currency: "USD", lang: "en", sound: true, current: "main", view: "jar", openRow: null, showAll: false, histShow: "all", histSort: "new", histMonth: false, repMonth: "", repOpen: null };
+  const state = { goal: DEFAULT_GOAL, goalDate: "", start: { amount: 0, at: 0, date: "" }, freshAsked: false, entries: [], jars: [], recurring: [], limits: {}, currency: "ILS", lang: "en", sound: true, current: "main", view: "jar", openRow: null, showAll: false, histShow: "all", histSort: "new", histMonth: false, histOpen: false, repMonth: "", repOpen: null };
   const SYM = { USD: "$", ILS: "₪" };
   const MAX = 100000000000;
 
@@ -1081,6 +1175,20 @@ li.off .st-cat { display: none; }
     "Pick the month and download it as Excel. On iPhone it goes to the Files app.": "בחר חודש והורד אותו כאקסל. באייפון הוא נשמר באפליקציית קבצים.",
     "Come back here, tap Choose the Excel file, and pick it.": "חזור לכאן, לחץ על בחירת קובץ האקסל ובחר אותו.",
     "Phone storage is full, so nothing was added.": "האחסון בטלפון מלא, ולכן לא נוסף כלום.",
+    // v14: calmer home, start over
+    "Back to my money": "חזרה לכסף שלי", "My money": "הכסף שלי", "Menu": "תפריט", "More tools": "כלים נוספים", "I have now": "יש לי עכשיו", "{0} spent this month": "הוצאת {0} החודש",
+    "of my {0} goal": "מתוך היעד שלי, {0}", "Latest": "אחרונים", "See all {0}": "הצגת כל ה־{0}", "Show less": "הצגת פחות", "No category": "בלי קטגוריה",
+    "Import my purchases": "ייבוא הקניות שלי", "Apple Pay": "Apple Pay", "Upload the Excel file from Max. Purchases you already have are skipped.": "העלאת קובץ האקסל ממקס. קניות שכבר קיימות לא ייכנסו שוב.",
+    "On. New purchases come in by themselves when you open the app.": "פעיל. קניות חדשות נכנסות לבד כשפותחים את האפליקציה.", "Set it up once and purchases come in by themselves.": "מגדירים פעם אחת והקניות נכנסות לבד.",
+    "Correct my balance": "תיקון היתרה שלי", "What do you have right now?": "כמה יש לך עכשיו?", "Plus or minus": "פלוס או מינוס", "I have": "יש לי", "I'm in the minus": "אני במינוס",
+    "Your bank balance, minus any card bill that hasn't come out yet.": "היתרה בבנק, פחות חיוב אשראי שעוד לא ירד.", "What I want to save up to": "כמה אני רוצה לחסוך",
+    "Start over": "התחלה מחדש", "Start": "התחלה", "Keep my data": "להשאיר את הנתונים", "Erases everything you've logged and starts again from what you have now.": "מוחק את כל מה שרשמת ומתחיל שוב ממה שיש לך עכשיו.",
+    "The app is simpler now": "האפליקציה פשוטה יותר עכשיו", "Want to start over with empty data? Nothing is erased unless you say so.": "רוצה להתחיל מחדש עם נתונים ריקים? שום דבר לא נמחק בלי אישור שלך.",
+    "Start with what you have now": "מתחילים ממה שיש לך עכשיו", "Enter your balance once. After that, just log what you spend and earn.": "מזינים את היתרה פעם אחת. אחר כך רק רושמים מה הוצאת ומה הרווחת.", "Enter my balance": "הזנת היתרה שלי",
+    "This erases all your data on this phone: {0} entries, {1} jars and budgets, {2} recurring items. It can't be undone. Your goal, language and Apple Pay link stay.": "זה מוחק את כל הנתונים שלך בטלפון הזה: {0} רישומים, {1} צנצנות ותקציבים, {2} קבועים. אי אפשר לבטל את זה. היעד, השפה והקישור ל־Apple Pay נשארים.",
+    "Erase everything and start over": "מחיקת הכול והתחלה מחדש", "Tap again to erase everything": "לחץ שוב כדי למחוק הכול", "One moment…": "רגע…", "All set. You're starting fresh.": "מוכן. מתחילים מחדש.",
+    "Enter what you have now. 0 is fine too.": "הזן כמה יש לך עכשיו. גם 0 זה בסדר.",
+    "From before you started ({0})": "מלפני שהתחלת ({0})", "These are already part of what you had when you started, so they aren't added.": "הקניות האלה כבר חלק ממה שהיה לך כשהתחלת, ולכן הן לא נוספות.",
     // v12: Apple Pay inbox
     "Inbox link (for automatic import)": "קישור התיבה (לייבוא אוטומטי)", "Connect": "חיבור", "Check again": "לבדוק שוב", "Skip these": "לדלג עליהן",
     "Check Apple Pay now": "בדיקת Apple Pay עכשיו", "{0} Apple Pay purchases to check": "{0} קניות Apple Pay לבדיקה",
@@ -1148,6 +1256,8 @@ li.off .st-cat { display: none; }
         if (d.currency === "USD" || d.currency === "ILS") state.currency = d.currency;
         if (d.lang === "he" || d.lang === "en") state.lang = d.lang;
         if (typeof d.sound === "boolean") state.sound = d.sound;
+        if (d.start && Number.isFinite(d.start.amount)) state.start = { amount: d.start.amount, at: Number(d.start.at) || 0, date: /^\d{4}-\d\d-\d\d$/.test(d.start.date || "") ? d.start.date : "" };
+        state.freshAsked = d.freshAsked === true;
         if (Array.isArray(d.entries)) state.entries = d.entries.filter(validEntry);
         if (Array.isArray(d.jars)) state.jars = d.jars.filter(j => j && j.id && typeof j.name === "string").map(j => ({
           id: String(j.id), name: j.name.slice(0, 30), goal: (typeof j.goal === "number" && j.goal > 0) ? j.goal : 100000,
@@ -1180,7 +1290,7 @@ li.off .st-cat { display: none; }
     state.autoCat = true; saveLocal();
   }
   function saveLocal() {
-    try { localStorage.setItem(LS, JSON.stringify({ autoCat: !!state.autoCat, lang: state.lang, goal: state.goal, goalDate: state.goalDate, currency: state.currency, sound: state.sound, entries: state.entries, jars: state.jars, recurring: state.recurring, limits: state.limits })); } catch (e) {}
+    try { localStorage.setItem(LS, JSON.stringify({ autoCat: !!state.autoCat, start: state.start, freshAsked: state.freshAsked, lang: state.lang, goal: state.goal, goalDate: state.goalDate, currency: state.currency, sound: state.sound, entries: state.entries, jars: state.jars, recurring: state.recurring, limits: state.limits })); } catch (e) {}
   }
 
   // ---- periods (monthly reset) ----
@@ -1238,6 +1348,8 @@ li.off .st-cat { display: none; }
     for (const e of rows) { if (e.type === "out") out += e.amount; else inc += e.amount; }
     return { inc, out, bal: inc - out };
   }
+  // What the person has: the balance they started from, plus everything logged since.
+  const mainBal = () => state.start.amount + totals(mainRows()).bal;
   // Every real expense / income across all jars (no transfers), used by reports and insights.
   function allExpenses() {
     const list = [];
@@ -1307,6 +1419,7 @@ li.off .st-cat { display: none; }
     $("snd-off").setAttribute("aria-pressed", String(!state.sound));
     ["jar", "recurring", "insights", "report"].forEach(v => $("view-" + v).hidden = state.view !== v);
     const jar = curJar();
+    $("go-home").hidden = state.view === "jar" && !jar; $("logo").hidden = !$("go-home").hidden;
     document.body.dataset.mode = state.view === "jar" && jar && jar.kind === "budget" ? "budget" : "save";
     if (state.view === "jar") renderJar();
     else {
@@ -1325,9 +1438,11 @@ li.off .st-cat { display: none; }
     const st = jar ? jarState(jar) : null;
     const rows = jar ? st.rows : mainRows();
     const { inc, out } = totals(rows);
-    const bal = jar ? st.bal : inc - out;
+    const bal = jar ? st.bal : state.start.amount + inc - out;
 
-    $("jar-kind").textContent = tr(jar ? (isBudget ? "Budget" : (jar.reset ? "Monthly jar" : "Side jar")) : "Main jar");
+    $("jar-kind").textContent = jar ? tr(isBudget ? "Budget" : jar.reset ? "Monthly jar" : "Side jar") : "";
+    $("fix-bal").hidden = !!jar; $("imp-open").hidden = !!jar;
+    renderFresh(jar);
     $("jar-title").textContent = jar ? jar.name : tr("Savings Jar");
     $("goal-card").hidden = !!isBudget;
     $("budget-card").hidden = !isBudget;
@@ -1355,17 +1470,17 @@ li.off .st-cat { display: none; }
       $("sub").textContent = t("{0} spent of {1}", fmt(st.out), fmt(st.limit));
       renderCandle(jar, st);
     } else {
-      $("bal-label").textContent = tr(jar ? (jar.reset ? "In this jar this month" : "In this jar") : "Total saved");
+      $("bal-label").textContent = tr(jar ? (jar.reset ? "In this jar this month" : "In this jar") : "I have now");
       $("add-in-label").textContent = tr(jar ? "Add money" : "Add income");
       $("add-out-label").textContent = tr(jar ? "Spend from jar" : "Add expense");
-      $("sub").textContent = t("{0} in · {1} out", fmt(inc), fmt(out)) + (jar && jar.reset ? " · " + t("empties {0}", prettyDate(st.period.next)) : "");
+      const mk = monthKey(today());
+      $("sub").textContent = (jar ? t("{0} in · {1} out", fmt(inc), fmt(out)) : t("{0} spent this month", fmt(totals(rows.filter(e => e.type === "out" && !e.transfer && monthKey(e.date || "") === mk)).out))) + (jar && jar.reset ? " · " + t("empties {0}", prettyDate(st.period.next)) : "");
       const goal = jar ? jar.goal : state.goal;
       const saved = Math.max(0, bal);
       const frac = goal > 0 ? Math.min(1, saved / goal) : 0;
       const pct = goal > 0 ? (saved / goal) * 100 : 0;
       $("pct").textContent = (pct > 0 && pct < 1 ? pct.toFixed(1) : Math.floor(pct)) + "%";
-      $("saved-of").textContent = fmt(saved);
-      $("goal-amt").textContent = fmt(goal);
+      $("goal-line").textContent = t("of my {0} goal", fmt(goal));
       $("bar").style.width = (frac * 100) + "%";
       $("jarfill").style.transform = "translateY(" + (84 - frac * 60) + "px)";
       $("blackhole").setAttribute("visibility", bal < 0 ? "visible" : "hidden");
@@ -1374,7 +1489,7 @@ li.off .st-cat { display: none; }
       left.textContent = bal < 0 ? t("You're {0} in the minus", fmt(-bal, true))
         : saved >= goal ? tr("Goal reached. Nice work!") : t("{0} to go", fmt(goal - saved));
     }
-    $("hist-title").textContent = tr(jar && jar.reset ? "This month" : "History");
+    $("hist-title").textContent = tr(jar && jar.reset ? "This month" : state.histOpen ? "History" : "Latest");
     renderRows(rows, jar);
     renderPast(jar, st);
   }
@@ -1501,6 +1616,17 @@ li.off .st-cat { display: none; }
         : "Nothing here yet. Tap Add income when you get paid and Add expense when you spend, and your total updates right away.") }));
       return;
     }
+    const latest = (a, b) => (b.date || "").localeCompare(a.date || "") || (b.at || 0) - (a.at || 0);
+    const toggle = (label, open) => h("button", { type: "button", class: "pill see-all", text: label, onclick: () => { state.histOpen = open; state.showAll = false; render(); } });
+    if (!state.histOpen) {
+      $("count").textContent = "";
+      const ul = h("ul", { class: "rows" });
+      rows.slice().sort(latest).slice(0, 5).forEach(e => ul.appendChild(rowEl(e, jar, "new")));
+      wrap.append(ul);
+      if (rows.length > 5) wrap.append(toggle(t("See all {0}", rows.length), true));
+      return;
+    }
+    wrap.append(toggle(tr("Show less"), false));
     wrap.appendChild(histTools(jar, rows.length));
     const show = state.histShow, sort = state.histSort;
     const newest = (a, b) => (b.date || "").localeCompare(a.date || "") || (b.at || 0) - (a.at || 0);
@@ -1590,7 +1716,7 @@ li.off .st-cat { display: none; }
       return b;
     };
     const list = $("jar-list"); list.replaceChildren();
-    list.append(mk({ id: "main", name: tr("Main jar"), goal: state.goal, bal: totals(mainRows()).bal }));
+    list.append(mk({ id: "main", name: tr("My money"), goal: state.goal, bal: mainBal() }));
     const blist = $("budget-list"); blist.replaceChildren();
     for (const j of state.jars) {
       const st = jarState(j);
@@ -1598,6 +1724,7 @@ li.off .st-cat { display: none; }
       else list.append(mk({ id: j.id, name: j.name, goal: j.goal, bal: st.bal, reset: j.reset }));
     }
     $("budget-sec").hidden = !state.jars.some(j => j.kind === "budget");
+    if (state.view === "recurring" || state.view === "insights") $("menu-more").open = true;
     const active = state.recurring.filter(r => !r.paused).length;
     $("rec-cnt").textContent = active ? String(active) : "";
     document.querySelectorAll("[data-view]").forEach(b => b.setAttribute("aria-current", String(state.view === b.dataset.view)));
@@ -1612,7 +1739,7 @@ li.off .st-cat { display: none; }
 
   function goTo(id) {
     state.current = (id === "main" || state.jars.some(j => j.id === id)) ? id : "main";
-    state.view = "jar"; state.openRow = null; state.showAll = false;
+    state.view = "jar"; state.openRow = null; state.showAll = false; state.histOpen = false;
     try { sessionStorage.setItem("savings-jar-current", state.current); sessionStorage.setItem("savings-jar-view", "jar"); } catch (e) {}
     render(); window.scrollTo(0, 0);
   }
@@ -1910,7 +2037,7 @@ li.off .st-cat { display: none; }
     // 6. cash dip forecast from recurring items
     const act = state.recurring.filter(r => !r.paused && (!r.jar || r.jar === "main"));
     if (act.length) {
-      let bal = totals(mainRows()).bal, low = bal, lowDay = T, firstIn = null; const ev = [];
+      let bal = mainBal(), low = bal, lowDay = T, firstIn = null; const ev = [];
       for (const r of act) { let k = 0, d; while ((d = occ(r, k++)) <= addDays(T, 45)) if (d > T) ev.push({ d, r }); }
       ev.sort((a, b) => a.d.localeCompare(b.d));
       for (const { d, r } of ev) { bal += r.type === "in" ? r.amount : -r.amount; if (r.type === "in" && !firstIn) firstIn = { d, r }; if (bal < low) { low = bal; lowDay = d; } }
@@ -1930,7 +2057,7 @@ li.off .st-cat { display: none; }
       else if (used > p.elapsed + 0.15) { const rate = st.out / p.gone; add("warn", "🔥", t("{0} is burning fast", j.name), t("{0}% used with {1}% of the month gone. At this pace it runs out {2}. Try {3} a day.", Math.round(used * 100), Math.round(p.elapsed * 100), prettyDate(addDays(T, Math.floor(st.left / rate))), fmt0(st.left / p.daysLeft))); }
     }
     // 8. goal pace
-    const saved = totals(mainRows()).bal;
+    const saved = mainBal();
     if (state.goalDate && state.goalDate > T) {
       const months = monthsUntil(state.goalDate), need = Math.max(0, state.goal - saved) / months;
       const m3 = [1, 2, 3].map(k => monthData(shiftMonth(mk, -k))).filter(x => x.incTotal || x.spent);
@@ -1965,7 +2092,7 @@ li.off .st-cat { display: none; }
     const mk = monthKey(today()), lines = [];
     if (he()) lines.push("Please answer in Hebrew.");
     lines.push("I use a savings app. Here is my data (currency " + state.currency + "). Please spot spending patterns and give me 3-5 specific, practical changes, with how much each would save per month.");
-    lines.push("Goal: save " + fmt0(state.goal) + (state.goalDate ? " by " + state.goalDate : "") + ". Current main balance: " + fmt0(totals(mainRows()).bal) + ".");
+    lines.push("Goal: save " + fmt0(state.goal) + (state.goalDate ? " by " + state.goalDate : "") + ". Current main balance: " + fmt0(mainBal()) + ".");
     for (let k = 2; k >= 0; k--) {
       const d = monthData(shiftMonth(mk, -k)); if (!d.incTotal && !d.spent) continue;
       const cats = Object.entries(d.byCat).sort((a, b) => b[1].total - a[1].total).map(([id, v]) => (CAT[id] ? CAT[id].name : "Uncategorized") + " " + fmt0(v.total)).join(", ");
@@ -2075,7 +2202,16 @@ li.off .st-cat { display: none; }
         onclick: () => { entryCat = entryCat === c.id ? "" : c.id; catTouched = true; renderCats(); } })));
       grid.append(row);
     }
+    entrySum();
   }
+  function entrySum() {
+    const parts = [], f = document.querySelector('[data-freq="' + entryFreq + '"]');
+    if (!$("cat-field").hidden) parts.push(CAT[entryCat] ? CAT[entryCat].ic + " " + catName(CAT[entryCat]) : tr("No category"));
+    parts.push(prettyDate($("date").value || today()));
+    if (entryFreq && f) parts.push(f.textContent);
+    $("entry-sum").textContent = parts.join(", ");
+  }
+  $("date").addEventListener("change", entrySum);
   function setType(t) {
     entryType = t;
     const jar = curJar(); const budget = jar && jar.kind === "budget";
@@ -2110,7 +2246,7 @@ li.off .st-cat { display: none; }
   function setFreq(f) {
     entryFreq = f;
     document.querySelectorAll("[data-freq]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.freq === f)));
-    $("date-label").textContent = tr(f ? "First date" : "Date");
+    $("date-label").textContent = tr(f ? "First date" : "Date"); entrySum();
   }
   function openEntry(t, existing, freq) {
     editingEntry = existing || null; catTouched = !!existing;
@@ -2119,7 +2255,7 @@ li.off .st-cat { display: none; }
     $("date").value = existing ? existing.date : today();
     entryCat = existing ? existing.cat || "" : "";
     $("entry-err").textContent = "";
-    $("type-seg").hidden = !!existing;
+    $("type-seg").hidden = true; $("entry-more").open = !!(existing || freq);
     $("entry-delete").hidden = !existing;
     $("entry-delete").textContent = tr("Delete this entry");
     const rec = existing && existing.recId ? state.recurring.find(r => r.id === existing.recId) : null;
@@ -2134,7 +2270,7 @@ li.off .st-cat { display: none; }
   document.querySelectorAll("[data-freq]").forEach(b => b.addEventListener("click", () => setFreq(b.dataset.freq)));
 
   function openSheet(id) { closeDrawer(); $("scrim").hidden = false; $(id).hidden = false; }
-  function closeSheets() { $("scrim").hidden = true; ["entry-sheet", "settings-sheet", "jar-sheet", "rec-sheet", "limit-sheet", "ap-sheet", "st-sheet"].forEach(id => $(id).hidden = true); }
+  function closeSheets() { $("scrim").hidden = true; ["entry-sheet", "settings-sheet", "jar-sheet", "rec-sheet", "limit-sheet", "ap-sheet", "st-sheet", "imp-sheet", "worth-sheet"].forEach(id => $(id).hidden = true); }
   function openDrawer() { renderDrawer(); $("drawer-scrim").hidden = false; $("drawer").hidden = false; }
   function closeDrawer() { $("drawer-scrim").hidden = true; $("drawer").hidden = true; }
   $("open-menu").addEventListener("click", openDrawer);
@@ -2198,7 +2334,6 @@ li.off .st-cat { display: none; }
   document.querySelectorAll("[data-lang]").forEach(b => b.addEventListener("click", () => { state.lang = b.dataset.lang; saveLocal(); render(); dayOpts(); }));
   $("snd-on").addEventListener("click", () => { state.sound = true; saveLocal(); render(); const ctx = audio(); if (ctx) chaChing(ctx, ctx.currentTime + 0.02); });
   $("snd-off").addEventListener("click", () => { state.sound = false; saveLocal(); render(); });
-  document.querySelectorAll("[data-goal]").forEach(b => b.addEventListener("click", () => { $("goal").value = Number(b.dataset.goal).toLocaleString("en-US"); }));
   $("settings-sheet").addEventListener("submit", (ev) => {
     ev.preventDefault();
     const c = parseMoney($("goal").value);
@@ -2328,22 +2463,24 @@ li.off .st-cat { display: none; }
     const m = line.match(/^SJ\s*;(.*)$/i); if (!m) return null;
     const parts = m[1].split(";").map(x => x.trim());
     const amount = apAmount(parts[0]); if (!(amount > 0) || amount > MAX) return null;
-    let date = "", note = "";
+    let date = "", note = "", ts = 0;
     for (const p of parts.slice(1)) {
       const dm = p.match(/^(\d{4})-(\d\d)-(\d\d)/);
-      if (dm) { if (!date) date = dm[1] + "-" + dm[2] + "-" + dm[3]; }
+      if (dm) { if (!date) { date = dm[1] + "-" + dm[2] + "-" + dm[3]; if (/T\d\d:\d\d/.test(p)) ts = Date.parse(p) || 0; } }
       else if (!note && p) note = p;
     }
     if (!date || date > today()) date = today();
     const cur = apCurrency(parts[0]), foreign = cur && cur !== state.currency ? cur : "";
-    return { key: line, amount, note: (note || "Apple Pay").slice(0, 60), date, foreign, on: !foreign };
+    return { key: line, amount, note: (note || "Apple Pay").slice(0, 60), date, ts, foreign, on: !foreign };
   }
+  // Paid before the starting balance was set, so it's already part of it.
+  const apOld = (it) => !!state.start.at && (it.ts ? it.ts < state.start.at : it.date < state.start.date);
   function apParse(text) {
     const seen = new Set(apSeen()), got = new Set(), items = []; let any = false;
     for (const raw of String(text || "").split(/\r?\n/)) {
       const it = apParseLine(raw); if (!it) continue;
       any = true;
-      if (seen.has(it.key) || got.has(it.key)) continue;
+      if (apOld(it) || seen.has(it.key) || got.has(it.key)) continue;
       got.add(it.key); items.push(it);
     }
     return { items, any };
@@ -2365,22 +2502,23 @@ li.off .st-cat { display: none; }
 
   // ---- inbox: the shortcut posts each purchase online; the app pulls new ones by itself ----
   const apInbox = () => { const u = String(apStore().inbox || ""); return /^https:\/\/\S+\/add\/?$/.test(u) ? u.replace(/\/add\/?$/, "/list") : ""; };
-  let apBusy = false, apLast = 0;
+  let apBusy = false, apLast = 0, freshGen = 0;
   async function apSync(manual) {
     const url = apInbox();
     if (!url || apBusy || (!manual && Date.now() - apLast < 60000)) return null;
-    apBusy = true; apLast = Date.now();
+    apBusy = true; apLast = Date.now(); const gen = freshGen;
     try {
       const after = Number(apStore().after) || 0;
       const res = await fetch(url + "?after=" + after + "&t=" + Date.now(), { cache: "no-store" });
       if (!res.ok) throw new Error("HTTP " + res.status);
       const data = await res.json();
+      if (gen !== freshGen) return null; // started over while this was loading
       const rows = Array.isArray(data.items) ? data.items : [];
       let max = after, added = 0, matched = 0; const hold = [], now = Date.now();
       for (const r of rows) {
         const id = Number(r.id) || 0; if (id <= after) continue;
         if (id > max) max = id;
-        const it = apParseLine(r.line); if (!it) continue;
+        const it = apParseLine(r.line); if (!it || apOld(it)) continue;
         it.apId = id; it.key = "inbox:" + id;
         if (it.foreign) hold.push(it); else if (apAdd(it, null, now + added)) added++; else matched++;
       }
@@ -2393,8 +2531,10 @@ li.off .st-cat { display: none; }
     finally { apBusy = false; }
   }
   function apBadge() {
-    const n = apPending().length, b = $("ap-open");
-    b.querySelector("span").textContent = n ? t("{0} Apple Pay purchases to check", n) : tr(apInbox() ? "Check Apple Pay now" : "Add Apple Pay purchases");
+    const n = apPending().length;
+    $("imp-open").classList.toggle("todo", !!n);
+    $("imp-label").textContent = n ? t("{0} Apple Pay purchases to check", n) : tr("Import my purchases");
+    $("ap-sub").textContent = n ? t("{0} Apple Pay purchases to check", n) : tr(apInbox() ? "On. New purchases come in by themselves when you open the app." : "Set it up once and purchases come in by themselves.");
   }
   function apShow(text, failed) {
     const r = apParse(text);
@@ -2474,7 +2614,8 @@ li.off .st-cat { display: none; }
     $("ap-read").textContent = tr("Check again"); $("ap-paste-field").hidden = true;
     await apInboxCheck(); apBadge();
   });
-  $("ap-open").addEventListener("click", openApplePay);
+  $("ap-open").addEventListener("click", () => { closeSheets(); openApplePay(); });
+  $("imp-open").addEventListener("click", () => openSheet("imp-sheet"));
   $("ap-read").addEventListener("click", () => { if (apInbox()) apInboxCheck(); else apRead(); });
   $("ap-paste").addEventListener("input", () => { if (/SJ\s*;/i.test($("ap-paste").value)) apShow($("ap-paste").value, false); });
   $("ap-sheet").addEventListener("submit", (ev) => {
@@ -2512,7 +2653,7 @@ li.off .st-cat { display: none; }
   }
   function stReset() {
     stRows = []; stGone = []; stRun++;
-    ["st-list", "st-have", "st-gone", "st-jar-field", "st-save", "st-bill"].forEach(id => $(id).hidden = true);
+    ["st-list", "st-have", "st-old", "st-gone", "st-jar-field", "st-save", "st-bill"].forEach(id => $(id).hidden = true);
     $("st-err").textContent = ""; $("st-file").value = "";
     $("st-pick").firstChild.textContent = tr("Choose the Excel file"); $("st-pick").className = "primary in st-pick";
   }
@@ -2560,15 +2701,18 @@ li.off .st-cat { display: none; }
     const entries = stEntries();
     stKnown = new Set(entries.map(e => e.id));
     stGone = CardStatement.compare(stRows, entries, new Set(stStore().seen), state.currency).map(e => ({ e, on: false }));
+    // Bought before the starting balance was set: already counted in it.
+    for (const r of stRows) if (r.state === "new" && state.start.date && r.date < state.start.date) r.state = "old";
     for (const r of stRows) {
       r.on = r.state === "new" && r.cur === state.currency;
       r.cat = CardStatement.category(r, stLearned(r.merchant)) || (r.type === "out" && r.merchant && !CardStatement.isTransfer(r) ? guessCat(r.merchant, "out") : "");
     }
     stRows.sort((a, b) => b.date.localeCompare(a.date));
-    const have = stRows.filter(r => r.state === "have"), rest = stRows.filter(r => r.state !== "have"), dates = stRows.map(r => r.date).sort();
+    const have = stRows.filter(r => r.state === "have"), old = stRows.filter(r => r.state === "old"), rest = stRows.filter(r => r.state !== "have" && r.state !== "old"), dates = stRows.map(r => r.date).sort();
     $("st-msg").textContent = t("{0} on the statement, {1} to {2}: {3} to add, {4} already in the app.", stRows.length, prettyDate(dates[0]), prettyDate(dates[dates.length - 1]), rest.filter(r => r.on).length, have.length);
     $("st-list").replaceChildren(...rest.map(stRow)); $("st-list").hidden = !rest.length;
     $("st-have-sum").textContent = t("Already in the app ({0})", have.length); $("st-have-list").replaceChildren(...have.map(stRow)); $("st-have").hidden = !have.length; $("st-have").open = false;
+    $("st-old-sum").textContent = t("From before you started ({0})", old.length); $("st-old-list").replaceChildren(...old.map(stRow)); $("st-old").hidden = !old.length; $("st-old").open = false;
     $("st-gone-sum").textContent = t("Waiting purchases not in this file ({0})", stGone.length); $("st-gone").hidden = !stGone.length; $("st-gone").open = false;
     $("st-gone-list").replaceChildren(...stGone.map(g => {
       const cb = h("input", { type: "checkbox" }); cb.addEventListener("change", () => { g.on = cb.checked; stCount(); });
@@ -2606,7 +2750,7 @@ li.off .st-cat { display: none; }
     stShow();
   }
   $("st-open").addEventListener("click", () => {
-    stReset(); $("st-help").hidden = false; $("st-help").open = false; stUndoButton();
+    closeSheets(); stReset(); $("st-help").hidden = false; $("st-help").open = false; stUndoButton();
     $("st-msg").textContent = tr("Pick the Excel file from your card company. It's read on this phone and isn't sent anywhere.");
     openSheet("st-sheet");
   });
@@ -2660,6 +2804,91 @@ li.off .st-cat { display: none; }
     stSave(store); saveLocal(); closeSheets(); render(); setStatus(tr("Last upload removed."));
   });
 
+  // ---- what I have now / start over (v14) ----
+  const hasData = () => !!(state.entries.length || state.jars.length || state.recurring.length);
+  function renderFresh(jar) {
+    const first = !hasData();
+    $("fresh-card").hidden = !!jar || !!state.start.at || (state.freshAsked && !first);
+    $("fresh-title").textContent = tr(first ? "Start with what you have now" : "The app is simpler now");
+    $("fresh-text").textContent = tr(first ? "Enter your balance once. After that, just log what you spend and earn." : "Want to start over with empty data? Nothing is erased unless you say so.");
+    $("fresh-go").textContent = tr(first ? "Enter my balance" : "Start over");
+    $("fresh-no").hidden = first;
+  }
+  let worthMode = "fix", worthNeg = false, worthWas = "", worthBusy = false;
+  function worthSign(neg) {
+    worthNeg = neg;
+    $("worth-plus").setAttribute("aria-pressed", String(!neg)); $("worth-minus").setAttribute("aria-pressed", String(neg));
+  }
+  const worthLabel = () => tr(worthMode === "fresh" ? "Erase everything and start over" : worthMode === "first" ? "Start" : "Save");
+  function worthDisarm() { const b = $("worth-save"); b.dataset.armed = ""; b.disabled = false; b.textContent = worthLabel(); }
+  function openWorth(mode) {
+    worthMode = mode; closeSheets();
+    const fix = mode === "fix", bal = mainBal();
+    $("worth-title").textContent = tr(fix ? "Correct my balance" : mode === "fresh" ? "Start over" : "Start with what you have now");
+    const wipe = $("worth-wipe"); wipe.hidden = mode !== "fresh";
+    if (mode === "fresh") {
+      const n = allExpenses().length + allIncome().length;
+      wipe.textContent = t("This erases all your data on this phone: {0} entries, {1} jars and budgets, {2} recurring items. It can't be undone. Your goal, language and Apple Pay link stay.", n, state.jars.length, state.recurring.length);
+    }
+    $("worth").value = fix ? (Math.abs(bal) / 100).toLocaleString("en-US", { maximumFractionDigits: 2 }) : "";
+    worthSign(fix && bal < 0); worthWas = $("worth").value + worthNeg;
+    $("worth-goal-field").hidden = fix;
+    $("worth-goal").value = (state.goal / 100).toLocaleString("en-US", { maximumFractionDigits: 2 });
+    $("worth-err").textContent = ""; $("worth-save").className = "primary " + (mode === "fresh" ? "out" : "in"); worthDisarm();
+    openSheet("worth-sheet"); setTimeout(() => $("worth").focus(), 60);
+  }
+  $("worth-plus").addEventListener("click", () => worthSign(false));
+  $("worth-minus").addEventListener("click", () => worthSign(true));
+  $("fix-bal").addEventListener("click", () => openWorth(!hasData() && !state.start.at ? "first" : "fix"));
+  $("fresh-open").addEventListener("click", () => openWorth("fresh"));
+  $("fresh-go").addEventListener("click", () => openWorth(hasData() ? "fresh" : "first"));
+  $("fresh-no").addEventListener("click", () => { state.freshAsked = true; saveLocal(); render(); });
+  $("go-home").addEventListener("click", () => goTo("main"));
+  // Newest purchase already in the online inbox, so none of the old ones come back. 0 when it can't be reached.
+  async function apNewest() {
+    const url = apInbox(); if (!url) return 0;
+    const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 5000);
+    try {
+      const res = await fetch(url + "?after=" + (Number(apStore().after) || 0) + "&t=" + Date.now(), { cache: "no-store", signal: stop.signal });
+      const items = (await res.json()).items;
+      return Array.isArray(items) ? items.reduce((m, r) => Math.max(m, Number(r.id) || 0), 0) : 0;
+    } catch (e) { return 0; } finally { clearTimeout(timer); }
+  }
+  function wipeAll(amount, goal, newest) {
+    const now = new Date();
+    freshGen++;
+    Object.assign(state, { entries: [], jars: [], recurring: [], limits: {}, autoCat: true, freshAsked: true, goal, start: { amount, at: now.getTime(), date: iso(now) },
+      current: "main", view: "jar", showAll: false, histOpen: false, histShow: "all", histSort: "new", histMonth: false, repMonth: "", repOpen: null });
+    try { [ST_KEY, "savings-jar-hist"].forEach(k => localStorage.removeItem(k)); ["savings-jar-current", "savings-jar-view"].forEach(k => sessionStorage.removeItem(k)); } catch (e) {}
+    // Keep the inbox link. Keep only today's pasted lines, which may have no time on them to tell old from new.
+    if (localStorage.getItem(AP_KEY)) apPut({ after: Math.max(Number(apStore().after) || 0, newest), pending: [], seen: apSeen().filter(k => (apParseLine(k) || {}).date === state.start.date) });
+    apItems = []; stReset(); resetPdf(); saveLocal();
+  }
+  $("worth-sheet").addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    if (worthBusy) return;
+    const b = $("worth-save"), c = parseMoney($("worth").value), goal = $("worth-goal-field").hidden ? state.goal : parseMoney($("worth-goal").value);
+    if (!(c >= 0) || c > MAX) { $("worth-err").textContent = tr("Enter what you have now. 0 is fine too."); return; }
+    if (!(goal > 0) || goal > MAX) { $("worth-err").textContent = t("Enter a goal above {0}0, like 50000.", SYM[state.currency]); return; }
+    $("worth-err").textContent = "";
+    const amount = worthNeg ? -c : c;
+    if (worthMode === "fix") {
+      if ($("worth").value + worthNeg !== worthWas) { state.start.amount += amount - mainBal(); saveLocal(); }
+      closeSheets(); render(); return;
+    }
+    if (worthMode === "fresh" && b.dataset.armed !== "1") {
+      b.dataset.armed = "1"; b.textContent = tr("Tap again to erase everything");
+      setTimeout(() => { if (b.dataset.armed === "1" && !worthBusy) worthDisarm(); }, 4000); return;
+    }
+    worthBusy = true; b.disabled = true; b.textContent = tr("One moment…");
+    const newest = await apNewest();
+    worthBusy = false; worthDisarm();
+    if ($("worth-sheet").hidden) return; // closed while waiting: nothing is erased
+    wipeAll(amount, goal, newest);
+    closeSheets(); render(); window.scrollTo(0, 0); setStatus(tr("All set. You're starting fresh."));
+    if (amount > 0) { audio(); requestAnimationFrame(() => dropCoins(amount)); }
+  });
+
   // ---- static text: remember the English of every text node / label once, swap on language change ----
   const STATIC = [];
   (function collect() {
@@ -2692,6 +2921,7 @@ li.off .st-cat { display: none; }
   window.__t = (en, ...a) => t(en, ...a);
 
   // ---- boot ----
+  $("app-version").textContent = APP_VERSION;
   loadLocal(); autoCategorize(); postRecurring(); render(); apSync(false);
 
   // Pick up new versions: the page can be cached, so ask for a tiny version file that never is.
