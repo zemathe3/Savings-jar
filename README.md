@@ -1,8 +1,8 @@
 # Savings Jar
 
-A simple savings tracker for iPhone. Log money you make and spend, see your total, and track progress toward a savings goal. Entries are saved on your phone only.
+A simple savings tracker for iPhone. Log money you make and spend, see what you have, and save toward goals in their own jars. Entries are saved on your phone only.
 
-- Home shows what you have now, your goal, and the latest entries; other tools sit in the menu
+- Home shows what you have now and the latest entries; other tools sit in the menu
 - Start over: erase everything on the phone and begin from your current balance (Settings)
 - Side jars, and monthly jars that empty on a day you pick
 - Budgets, shown as a candle that burns down as you spend
