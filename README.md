@@ -6,4 +6,5 @@ A simple savings tracker for iPhone. Log money you make and spend, see your tota
 - Budgets, shown as a candle that burns down as you spend
 - Recurring income and expenses that log themselves
 - Insights: on-device pattern analysis, plus an "Ask Claude" hand-off
+- Card statement upload: reads the Excel file from Max on the phone, sorts purchases into categories and skips ones already logged
 - Monthly Needs vs Wants report, exportable as a PDF (lib/ holds jsPDF and html2canvas, loaded only when you export)
