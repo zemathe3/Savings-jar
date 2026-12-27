@@ -433,8 +433,6 @@ li.off .st-cat { display: none; }
 .more-body .chip { background: var(--surface); }
 .more-body .chip[aria-pressed="true"] { background: var(--ink); }
 .more-body .seg, .more-body input[type="date"] { background: var(--surface); }
-.drawer .more { border: 0; background: none; }
-.drawer .more > summary { padding: 12px; font-weight: 500; font-size: 1rem; }
 #entry-sheet > *, #worth-sheet > *, #settings-sheet > * { flex-shrink: 0; }
 #worth-sheet .hint, #worth-wipe { margin: 0; }
 #worth-wipe { font-size: 0.92rem; line-height: 1.45; padding: 12px 14px; border-radius: 14px; background: var(--expense-soft); }
@@ -652,12 +650,6 @@ body { background: var(--page); color: var(--on-page); }
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/></svg>
     Reports
   </button>
-  <button type="button" class="plain" id="open-settings">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>
-    Settings
-  </button>
-  <details class="more" id="menu-more">
-    <summary>More tools</summary>
   <button type="button" class="plain" data-view="recurring">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v4h-4"/></svg>
     Recurring <span class="cnt" id="rec-cnt"></span>
@@ -670,7 +662,10 @@ body { background: var(--page); color: var(--on-page); }
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
     New jar or budget
   </button>
-  </details>
+  <button type="button" class="plain" id="open-settings">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>
+    Settings
+  </button>
   <div class="ver">Version <span id="app-version">14</span> · Saved on this phone</div>
 </nav>
 
@@ -966,7 +961,7 @@ body { background: var(--page); color: var(--on-page); }
 <script>
 (function () {
   const LS = "savings-jar-v1";
-  const APP_VERSION = "16";
+  const APP_VERSION = "17";
   const DEFAULT_GOAL = 5000000; // cents
   const state = { goal: DEFAULT_GOAL, goalDate: "", start: { amount: 0, at: 0, date: "" }, freshAsked: false, entries: [], jars: [], recurring: [], limits: {}, currency: "ILS", lang: "en", sound: true, current: "main", view: "jar", openRow: null, showAll: false, histShow: "all", histSort: "new", histMonth: false, histOpen: false, repMonth: "", repOpen: null };
   const SYM = { USD: "$", ILS: "₪" };
@@ -1197,7 +1192,7 @@ body { background: var(--page); color: var(--on-page); }
     "Come back here, tap Choose the Excel file, and pick it.": "חזור לכאן, לחץ על בחירת קובץ האקסל ובחר אותו.",
     "Phone storage is full, so nothing was added.": "האחסון בטלפון מלא, ולכן לא נוסף כלום.",
     // v14: calmer home, start over
-    "Back to my money": "חזרה לכסף שלי", "My money": "הכסף שלי", "Menu": "תפריט", "More tools": "כלים נוספים", "I have now": "יש לי עכשיו", "{0} spent this month": "הוצאת {0} החודש",
+    "Back to my money": "חזרה לכסף שלי", "My money": "הכסף שלי", "Menu": "תפריט", "I have now": "יש לי עכשיו", "{0} spent this month": "הוצאת {0} החודש",
     "of my {0} goal": "מתוך היעד שלי, {0}", "Latest": "אחרונים", "See all {0}": "הצגת כל ה־{0}", "Show less": "הצגת פחות", "No category": "בלי קטגוריה",
     "Import my purchases": "ייבוא הקניות שלי", "Apple Pay": "Apple Pay", "Upload the Excel file from Max. Purchases you already have are skipped.": "העלאת קובץ האקסל ממקס. קניות שכבר קיימות לא ייכנסו שוב.",
     "On. New purchases come in by themselves when you open the app.": "פעיל. קניות חדשות נכנסות לבד כשפותחים את האפליקציה.", "Set it up once and purchases come in by themselves.": "מגדירים פעם אחת והקניות נכנסות לבד.",
@@ -1747,7 +1742,6 @@ body { background: var(--page); color: var(--on-page); }
       else list.append(mk({ id: j.id, name: j.name, goal: j.goal, bal: st.bal, reset: j.reset }));
     }
     $("budget-sec").hidden = !state.jars.some(j => j.kind === "budget");
-    if (state.view === "recurring" || state.view === "insights") $("menu-more").open = true;
     const active = state.recurring.filter(r => !r.paused).length;
     $("rec-cnt").textContent = active ? String(active) : "";
     document.querySelectorAll("[data-view]").forEach(b => b.setAttribute("aria-current", String(state.view === b.dataset.view)));
