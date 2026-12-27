@@ -794,6 +794,12 @@ textarea:focus { border-color: var(--accent); }
     <textarea id="ap-paste" rows="3" autocomplete="off" placeholder="Tap and hold, then Paste"></textarea>
   </div>
   <button type="button" class="pill" id="ap-read" style="align-self:center">Read again</button>
+  <div class="field" id="ap-inbox-field" hidden>
+    <label for="ap-inbox">Inbox link (for automatic import)</label>
+    <input type="text" id="ap-inbox" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://…/add">
+    <div class="err" id="ap-inbox-err"></div>
+    <button type="button" class="pill" id="ap-connect" style="align-self:flex-start">Connect</button>
+  </div>
   <details class="ap-help" id="ap-help"><summary>How to set it up (one time)</summary><ol id="ap-steps"></ol></details>
   <button type="button" class="ghost" data-close>Cancel</button>
 </form>
@@ -803,7 +809,7 @@ textarea:focus { border-color: var(--accent); }
 <script>
 (function () {
   const LS = "savings-jar-v1";
-  const APP_VERSION = "11";
+  const APP_VERSION = "12";
   const DEFAULT_GOAL = 5000000; // cents
   const state = { goal: DEFAULT_GOAL, goalDate: "", entries: [], jars: [], recurring: [], limits: {}, currency: "USD", lang: "en", sound: true, current: "main", view: "jar", openRow: null, showAll: false, histShow: "all", histSort: "new", histMonth: false, repMonth: "", repOpen: null };
   const SYM = { USD: "$", ILS: "₪" };
@@ -1008,7 +1014,14 @@ textarea:focus { border-color: var(--accent); }
     "{0} new purchases. Uncheck any you don't want.": "{0} קניות חדשות. בטל את הסימון של מה שלא צריך.",
     "1 new purchase.": "קנייה חדשה אחת.", "Add 1 expense": "הוספת הוצאה אחת", "Add {0} expenses": "הוספת {0} הוצאות",
     "Pick at least one purchase.": "סמן לפחות קנייה אחת.", "Added {0} Apple Pay purchases.": "נוספו {0} קניות מ־Apple Pay.",
-    "Different currency ({0}). Check the amount before adding.": "מטבע אחר ({0}). בדוק את הסכום לפני ההוספה."
+    "Different currency ({0}). Check the amount before adding.": "מטבע אחר ({0}). בדוק את הסכום לפני ההוספה.",
+    "Inbox link (for automatic import)": "קישור התיבה (לייבוא אוטומטי)", "Connect": "חיבור", "Check again": "לבדוק שוב", "Skip these": "לדלג עליהן",
+    "Check Apple Pay now": "בדיקת Apple Pay עכשיו", "{0} Apple Pay purchases to check": "{0} קניות Apple Pay לבדיקה",
+    "Added 1 Apple Pay purchase.": "נוספה קנייה אחת מ־Apple Pay.", "Checking your Apple Pay inbox…": "בודק את תיבת ה־Apple Pay שלך…",
+    "Couldn't reach your Apple Pay inbox. Check your internet, or the link below.": "לא הצלחתי להגיע לתיבת ה־Apple Pay. בדוק את האינטרנט או את הקישור למטה.",
+    "All caught up. New Apple Pay purchases show up by themselves when you open the jar.": "הכל מעודכן. קניות חדשות ב־Apple Pay מופיעות לבד כשפותחים את הצנצנת.",
+    "{0} in another currency. Check the amount, then add or skip them.": "{0} במטבע אחר. בדוק את הסכום ואז הוסף או דלג.",
+    "Paste the full link. It starts with https:// and ends with /add.": "הדבק את הקישור המלא. הוא מתחיל ב־https:// ונגמר ב־/add."
   };
   const $ = (id) => document.getElementById(id);
   // ---- language ----
@@ -1220,7 +1233,7 @@ textarea:focus { border-color: var(--accent); }
   // ---- render ----
   function render() {
     document.querySelectorAll(".cur-sym").forEach(el => { el.textContent = SYM[state.currency]; });
-    applyLang();
+    applyLang(); apBadge();
     $("cur-usd").setAttribute("aria-pressed", String(state.currency === "USD"));
     $("cur-ils").setAttribute("aria-pressed", String(state.currency === "ILS"));
     $("snd-on").setAttribute("aria-pressed", String(state.sound));
@@ -2202,25 +2215,27 @@ textarea:focus { border-color: var(--accent); }
   const AP_STEPS = [
     ["Open the <b>Shortcuts</b> app, go to <b>Automation</b>, tap <b>+</b> and choose <b>Transaction</b>.",
      "פתח את אפליקציית <b>קיצורים</b>, עבור ל<b>אוטומציה</b>, לחץ <b>+</b> ובחר <b>עסקה</b> (Transaction)."],
-    ["Pick your cards, leave the rest as is, choose <b>Run Immediately</b>, tap <b>Next</b>, then <b>New Blank Automation</b>.",
-     "בחר את הכרטיסים שלך, השאר את השאר כמו שהוא, בחר <b>הפעל מיד</b>, לחץ <b>הבא</b> ואז <b>אוטומציה ריקה חדשה</b>."],
-    ["Add the action <b>Text</b>. Type <code>SJ;</code> then insert the variables <b>Amount</b> <code>;</code> <b>Merchant</b> <code>;</code> <b>Current Date</b>. (If you only see <b>Shortcut Input</b>, insert it and tap it to pick Amount or Merchant.)",
-     "הוסף פעולה <b>טקסט</b> (Text). כתוב <code>SJ;</code> ואחריו הכנס את המשתנים <b>סכום</b> <code>;</code> <b>בית עסק</b> <code>;</code> <b>תאריך נוכחי</b>. (אם מופיע רק <b>קלט הקיצור</b>, הכנס אותו ולחץ עליו כדי לבחור סכום או בית עסק.)"],
+    ["Pick your cards, choose <b>Run Immediately</b>, tap <b>Next</b>, then <b>New Blank Automation</b>.",
+     "בחר את הכרטיסים שלך, בחר <b>הפעל מיד</b>, לחץ <b>הבא</b> ואז <b>אוטומציה ריקה חדשה</b>."],
+    ["Add the action <b>Text</b>. Type <code>SJ;</code> then insert <b>Amount</b> <code>;</code> <b>Merchant</b> <code>;</code> <b>Current Date</b>.",
+     "הוסף פעולה <b>טקסט</b> (Text). כתוב <code>SJ;</code> ואחריו הכנס <b>סכום</b> <code>;</code> <b>בית עסק</b> <code>;</code> <b>תאריך נוכחי</b>."],
     ["Tap <b>Current Date</b> in the text and set its format to <b>ISO 8601</b>.",
      "לחץ על <b>תאריך נוכחי</b> בתוך הטקסט ושנה את הפורמט ל־<b>ISO 8601</b>."],
-    ["Add <b>Append to Text File</b>. File path: <code>SavingsJar.txt</code>. Turn on <b>Make New Line</b>.",
-     "הוסף פעולה <b>הוסף לקובץ טקסט</b> (Append to Text File). נתיב הקובץ: <code>SavingsJar.txt</code>. הפעל <b>שורה חדשה</b>."],
-    ["Add <b>Get File</b> with the path <code>SavingsJar.txt</code>, then add <b>Copy to Clipboard</b>. Tap <b>Done</b>.",
-     "הוסף פעולה <b>קבל קובץ</b> (Get File) עם הנתיב <code>SavingsJar.txt</code>, ואז פעולה <b>העתק ללוח</b> (Copy to Clipboard). לחץ <b>סיום</b>."],
-    ["From now on: after you pay, open the jar, tap <b>Add Apple Pay purchases</b> and tap <b>Paste</b> if iPhone asks.",
-     "מעכשיו: אחרי תשלום, פתח את הצנצנת, לחץ <b>הוספת קניות מ־Apple Pay</b> ואז <b>הדבק</b> אם האייפון שואל."]
+    ["Add <b>Get Contents of URL</b> and paste your inbox link (the one that ends in <code>/add</code>). Tap the arrow: <b>Method</b> POST, <b>Request Body</b> JSON, add a <b>Text</b> field named <code>line</code> with the <b>Text</b> variable as its value.",
+     "הוסף פעולה <b>קבל תוכן של URL</b> (Get Contents of URL) והדבק את קישור התיבה שלך (זה שנגמר ב־<code>/add</code>). לחץ על החץ: <b>שיטה</b> POST, <b>גוף הבקשה</b> JSON, הוסף שדה <b>טקסט</b> בשם <code>line</code> שהערך שלו הוא המשתנה <b>טקסט</b>."],
+    ["Paste the same link in the box above and tap <b>Connect</b>. From then on, each Apple Pay purchase shows up by itself when you open the jar.",
+     "הדבק את אותו קישור בתיבה למעלה ולחץ <b>חיבור</b>. מעכשיו כל קנייה ב־Apple Pay תופיע לבד כשתפתח את הצנצנת."]
   ];
   let apItems = [];
-  const apSeen = () => { try { const d = JSON.parse(localStorage.getItem(AP_KEY) || "{}"); return Array.isArray(d.seen) ? d.seen : []; } catch (e) { return []; } };
+  // savings-jar-applepay: { seen: [clipboard lines], inbox: "<.../add link>", after: <last inbox row id>, pending: [items to review] }
+  const apStore = () => { try { const d = JSON.parse(localStorage.getItem(AP_KEY) || "{}"); return d && typeof d === "object" ? d : {}; } catch (e) { return {}; } };
+  const apPut = (patch) => { try { localStorage.setItem(AP_KEY, JSON.stringify(Object.assign(apStore(), patch))); } catch (e) {} };
+  const apSeen = () => { const d = apStore(); return Array.isArray(d.seen) ? d.seen : []; };
+  const apPending = () => { const d = apStore(); return Array.isArray(d.pending) ? d.pending : []; };
   function apMarkSeen(keys) {
     const seen = apSeen(); const have = new Set(seen);
     for (const k of keys) if (!have.has(k)) { seen.push(k); have.add(k); }
-    try { localStorage.setItem(AP_KEY, JSON.stringify({ seen: seen.slice(-2000) })); } catch (e) {}
+    apPut({ seen: seen.slice(-2000) });
   }
   // "₪1,234.50", "1.234,50 ₪", "$12", "‏45.90 ‏₪" -> cents
   function apAmount(txt) {
@@ -2240,23 +2255,70 @@ textarea:focus { border-color: var(--accent); }
     if (/\$|USD/i.test(txt)) return "USD";
     const m = String(txt).match(/[€£¥]|\b[A-Z]{3}\b/); return m ? m[0] : "";
   }
+  // "SJ;₪45.90;Cafe;2026-12-27T22:05:00+02:00;Card;Name" -> item. Extra fields after the merchant are ignored.
+  function apParseLine(raw) {
+    const line = String(raw || "").replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g, "").trim();
+    const m = line.match(/^SJ\s*;(.*)$/i); if (!m) return null;
+    const parts = m[1].split(";").map(x => x.trim());
+    const amount = apAmount(parts[0]); if (!(amount > 0) || amount > MAX) return null;
+    let date = "", note = "";
+    for (const p of parts.slice(1)) {
+      const dm = p.match(/^(\d{4})-(\d\d)-(\d\d)/);
+      if (dm) { if (!date) date = dm[1] + "-" + dm[2] + "-" + dm[3]; }
+      else if (!note && p) note = p;
+    }
+    if (!date || date > today()) date = today();
+    const cur = apCurrency(parts[0]), foreign = cur && cur !== state.currency ? cur : "";
+    return { key: line, amount, note: (note || "Apple Pay").slice(0, 60), date, foreign, on: !foreign };
+  }
   function apParse(text) {
     const seen = new Set(apSeen()), got = new Set(), items = []; let any = false;
     for (const raw of String(text || "").split(/\r?\n/)) {
-      const line = raw.replace(/[‎‏‪-‮⁦-⁩﻿]/g, "").trim();
-      const m = line.match(/^SJ\s*;(.*)$/i); if (!m) continue;
-      const parts = m[1].split(";").map(x => x.trim());
-      const amount = apAmount(parts[0]); if (!(amount > 0) || amount > MAX) continue;
+      const it = apParseLine(raw); if (!it) continue;
       any = true;
-      let rest = parts.slice(1), date = today();
-      const dm = rest.length && rest[rest.length - 1].match(/(\d{4})-(\d\d)-(\d\d)/);
-      if (dm) { rest = rest.slice(0, -1); const d = dm[1] + "-" + dm[2] + "-" + dm[3]; if (d <= today()) date = d; }
-      if (seen.has(line) || got.has(line)) continue;
-      got.add(line);
-      const cur = apCurrency(parts[0]);
-      items.push({ key: line, amount, note: (rest.join(";").trim() || "Apple Pay").slice(0, 60), date, foreign: cur && cur !== state.currency ? cur : "", on: !(cur && cur !== state.currency) });
+      if (seen.has(it.key) || got.has(it.key)) continue;
+      got.add(it.key); items.push(it);
     }
     return { items, any };
+  }
+  function apAdd(it, jar, at) {
+    const cat = jar && jar.kind === "budget" && jar.cat ? jar.cat : guessCat(it.note, "out");
+    const e = { id: newId(), type: "out", amount: it.amount, note: it.note, cat, date: it.date, at, via: "applepay" };
+    if (it.apId) e.apId = it.apId;
+    addEntry(e, jar);
+  }
+
+  // ---- inbox: the shortcut posts each purchase online; the app pulls new ones by itself ----
+  const apInbox = () => { const u = String(apStore().inbox || ""); return /^https:\/\/\S+\/add\/?$/.test(u) ? u.replace(/\/add\/?$/, "/list") : ""; };
+  let apBusy = false, apLast = 0;
+  async function apSync(manual) {
+    const url = apInbox();
+    if (!url || apBusy || (!manual && Date.now() - apLast < 60000)) return null;
+    apBusy = true; apLast = Date.now();
+    try {
+      const after = Number(apStore().after) || 0;
+      const res = await fetch(url + "?after=" + after + "&t=" + Date.now(), { cache: "no-store" });
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      const data = await res.json();
+      const rows = Array.isArray(data.items) ? data.items : [];
+      let max = after, added = 0; const hold = [], now = Date.now();
+      for (const r of rows) {
+        const id = Number(r.id) || 0; if (id <= after) continue;
+        if (id > max) max = id;
+        const it = apParseLine(r.line); if (!it) continue;
+        it.apId = id; it.key = "inbox:" + id;
+        if (it.foreign) hold.push(it); else apAdd(it, null, now + added++);
+      }
+      apPut({ after: max, pending: apPending().concat(hold).slice(-200) });
+      if (added) { saveLocal(); render(); setStatus(added === 1 ? tr("Added 1 Apple Pay purchase.") : t("Added {0} Apple Pay purchases.", added)); }
+      else if (hold.length) render();
+      return { added, held: hold.length };
+    } catch (e) { return { error: true }; }
+    finally { apBusy = false; }
+  }
+  function apBadge() {
+    const n = apPending().length, b = $("ap-open");
+    b.querySelector("span").textContent = n ? t("{0} Apple Pay purchases to check", n) : tr(apInbox() ? "Check Apple Pay now" : "Add Apple Pay purchases");
   }
   function apShow(text, failed) {
     const r = apParse(text);
@@ -2275,6 +2337,9 @@ textarea:focus { border-color: var(--accent); }
       $("ap-msg").textContent = apItems.length === 1 ? tr("1 new purchase.") : t("{0} new purchases. Uncheck any you don't want.", apItems.length);
       $("ap-paste-field").hidden = true;
     }
+    apRows(list);
+  }
+  function apRows(list) {
     for (const it of apItems) {
       const cb = h("input", { type: "checkbox", "aria-label": it.note });
       cb.checked = it.on;
@@ -2292,13 +2357,26 @@ textarea:focus { border-color: var(--accent); }
   }
   function apCount() {
     const n = apItems.filter(i => i.on).length;
-    $("ap-save").textContent = n === 1 ? tr("Add 1 expense") : t("Add {0} expenses", n);
+    $("ap-save").textContent = !n && apItems.some(i => i.apId) ? tr("Skip these") : n === 1 ? tr("Add 1 expense") : t("Add {0} expenses", n);
   }
   function apRead() {
     $("ap-msg").textContent = tr("Reading your Apple Pay purchases… If a Paste button shows up, tap it.");
     if (!(navigator.clipboard && navigator.clipboard.readText)) { apShow("", true); return; }
     // Must be called straight from the tap, or iPhone won't offer Paste.
     navigator.clipboard.readText().then(txt => apShow(txt, false), () => apShow("", true));
+  }
+  function apShowPending(note) {
+    apItems = apPending().map(i => Object.assign({}, i, { on: false }));
+    const list = $("ap-list"); list.replaceChildren(); $("ap-err").textContent = "";
+    $("ap-msg").textContent = apItems.length ? (note ? note + " " : "") + t("{0} in another currency. Check the amount, then add or skip them.", apItems.length) : (note || tr("All caught up. New Apple Pay purchases show up by themselves when you open the jar."));
+    apRows(list);
+  }
+  async function apInboxCheck() {
+    $("ap-msg").textContent = tr("Checking your Apple Pay inbox…");
+    const r = await apSync(true);
+    if (!r) return;
+    if (r.error) { $("ap-msg").textContent = tr("Couldn't reach your Apple Pay inbox. Check your internet, or the link below."); return; }
+    apShowPending(r.added ? (r.added === 1 ? tr("Added 1 Apple Pay purchase.") : t("Added {0} Apple Pay purchases.", r.added)) : "");
   }
   function openApplePay() {
     const sel = $("ap-jar"); sel.replaceChildren(h("option", { value: "main", text: tr("Main jar") }));
@@ -2307,25 +2385,35 @@ textarea:focus { border-color: var(--accent); }
     $("ap-steps").replaceChildren(...AP_STEPS.map(s => { const li = document.createElement("li"); li.innerHTML = he() ? s[1] : s[0]; return li; }));
     $("ap-help").open = false; $("ap-paste").value = ""; $("ap-paste-field").hidden = true;
     apItems = []; $("ap-list").hidden = true; $("ap-jar-field").hidden = true; $("ap-save").hidden = true; $("ap-err").textContent = "";
+    $("ap-inbox").value = String(apStore().inbox || ""); $("ap-inbox-err").textContent = "";
+    $("ap-inbox-field").hidden = false;
     openSheet("ap-sheet");
-    apRead();
+    if (apInbox()) { $("ap-read").textContent = tr("Check again"); apInboxCheck(); }
+    else { $("ap-read").textContent = tr("Read again"); $("ap-help").open = true; apRead(); }
   }
+  $("ap-connect").addEventListener("click", async () => {
+    const u = $("ap-inbox").value.trim();
+    if (!/^https:\/\/\S+\/add\/?$/.test(u)) { $("ap-inbox-err").textContent = tr("Paste the full link. It starts with https:// and ends with /add."); return; }
+    apPut({ inbox: u }); $("ap-inbox-err").textContent = "";
+    $("ap-read").textContent = tr("Check again"); $("ap-paste-field").hidden = true;
+    await apInboxCheck(); apBadge();
+  });
   $("ap-open").addEventListener("click", openApplePay);
-  $("ap-read").addEventListener("click", apRead);
+  $("ap-read").addEventListener("click", () => { if (apInbox()) apInboxCheck(); else apRead(); });
   $("ap-paste").addEventListener("input", () => { if (/SJ\s*;/i.test($("ap-paste").value)) apShow($("ap-paste").value, false); });
   $("ap-sheet").addEventListener("submit", (ev) => {
     ev.preventDefault();
     const pick = apItems.filter(i => i.on);
-    if (!pick.length) { $("ap-err").textContent = tr("Pick at least one purchase."); return; }
+    if (!pick.length && !apItems.some(i => i.apId)) { $("ap-err").textContent = tr("Pick at least one purchase."); return; }
     const id = $("ap-jar").value, jar = id === "main" ? null : state.jars.find(j => j.id === id) || null;
     const now = Date.now();
-    pick.forEach((it, k) => {
-      const cat = jar && jar.kind === "budget" && jar.cat ? jar.cat : guessCat(it.note, "out");
-      addEntry({ id: newId(), type: "out", amount: it.amount, note: it.note, cat, date: it.date, at: now + k, via: "applepay" }, jar);
-    });
-    apMarkSeen(apItems.map(i => i.key));
+    pick.forEach((it, k) => apAdd(it, jar, now + k));
+    const shown = new Set(apItems.map(i => i.key));
+    apPut({ pending: apPending().filter(i => !shown.has(i.key)) });
+    apMarkSeen(apItems.filter(i => !i.apId).map(i => i.key));
     saveLocal(); closeSheets();
     if (state.current !== id) goTo(id); else render();
+    apBadge();
     setStatus(t("Added {0} Apple Pay purchases.", pick.length));
     if (jar && jar.kind === "budget") requestAnimationFrame(flare);
   });
@@ -2362,7 +2450,7 @@ textarea:focus { border-color: var(--accent); }
   window.__t = (en, ...a) => t(en, ...a);
 
   // ---- boot ----
-  loadLocal(); autoCategorize(); postRecurring(); render();
+  loadLocal(); autoCategorize(); postRecurring(); render(); apSync(false);
 
   // Pick up new versions: the page can be cached, so ask for a tiny version file that never is.
   async function checkForUpdate() {
@@ -2377,7 +2465,7 @@ textarea:focus { border-color: var(--accent); }
     } catch (e) {}
   }
   checkForUpdate();
-  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") { checkForUpdate(); postRecurring(); render(); } });
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") { checkForUpdate(); postRecurring(); render(); apSync(false); } });
   try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
 })();
 </script>
