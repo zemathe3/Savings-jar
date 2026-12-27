@@ -952,7 +952,7 @@ body { background: var(--page); color: var(--on-page); }
   <button type="button" class="pill" id="ap-read" style="align-self:center">Read again</button>
   <div class="field" id="ap-inbox-field" hidden>
     <label for="ap-inbox">Inbox link (for automatic import)</label>
-    <input type="text" id="ap-inbox" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://…/add">
+    <input type="text" id="ap-inbox" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://script.google.com/…/exec">
     <div class="err" id="ap-inbox-err"></div>
     <button type="button" class="pill" id="ap-connect" style="align-self:flex-start">Connect</button>
   </div>
@@ -994,7 +994,7 @@ body { background: var(--page); color: var(--on-page); }
 <script>
 (function () {
   const LS = "savings-jar-v1";
-  const APP_VERSION = "21";
+  const APP_VERSION = "22";
   const state = { start: { amount: 0, at: 0, date: "" }, freshAsked: false, entries: [], jars: [], recurring: [], limits: {}, currency: "ILS", lang: "en", sound: true, current: "main", view: "jar", openRow: null, showAll: false, histShow: "all", histSort: "new", histMonth: false, histOpen: false, repMonth: "", repOpen: null };
   const SYM = { USD: "$", ILS: "₪" };
   const MAX = 100000000000;
@@ -1270,7 +1270,7 @@ body { background: var(--page); color: var(--on-page); }
     "Couldn't reach your Apple Pay inbox. Check your internet, or the link below.": "לא הצלחתי להגיע לתיבת ה־Apple Pay. בדוק את האינטרנט או את הקישור למטה.",
     "All caught up. New Apple Pay purchases show up by themselves when you open the jar.": "הכל מעודכן. קניות חדשות ב־Apple Pay מופיעות לבד כשפותחים את הצנצנת.",
     "{0} in another currency. Check the amount, then add or skip them.": "{0} במטבע אחר. בדוק את הסכום ואז הוסף או דלג.",
-    "Paste the full link. It starts with https:// and ends with /add.": "הדבק את הקישור המלא. הוא מתחיל ב־https:// ונגמר ב־/add."
+    "Paste the full link. It starts with https:// and ends with /exec.": "הדבק את הקישור המלא. הוא מתחיל ב־https:// ונגמר ב־/exec."
   };
   const $ = (id) => document.getElementById(id);
   // ---- language ----
@@ -2726,8 +2726,8 @@ openSheet("settings-sheet");
      "הוסף פעולה <b>טקסט</b> (Text). כתוב <code>SJ;</code> ואחריו הכנס <b>סכום</b> <code>;</code> <b>בית עסק</b> <code>;</code> <b>תאריך נוכחי</b>."],
     ["Tap <b>Current Date</b> in the text and set its format to <b>ISO 8601</b>.",
      "לחץ על <b>תאריך נוכחי</b> בתוך הטקסט ושנה את הפורמט ל־<b>ISO 8601</b>."],
-    ["Add <b>Get Contents of URL</b> and paste your inbox link (the one that ends in <code>/add</code>). Tap the arrow: <b>Method</b> POST, <b>Request Body</b> JSON, add a <b>Text</b> field named <code>line</code> with the <b>Text</b> variable as its value.",
-     "הוסף פעולה <b>קבל תוכן של URL</b> (Get Contents of URL) והדבק את קישור התיבה שלך (זה שנגמר ב־<code>/add</code>). לחץ על החץ: <b>שיטה</b> POST, <b>גוף הבקשה</b> JSON, הוסף שדה <b>טקסט</b> בשם <code>line</code> שהערך שלו הוא המשתנה <b>טקסט</b>."],
+    ["Add <b>Get Contents of URL</b> and paste your inbox link (the one that ends in <code>/exec</code>). Tap the arrow: <b>Method</b> POST, <b>Request Body</b> JSON, add a <b>Text</b> field named <code>line</code> with the <b>Text</b> variable as its value.",
+     "הוסף פעולה <b>קבל תוכן של URL</b> (Get Contents of URL) והדבק את קישור התיבה שלך (זה שנגמר ב־<code>/exec</code>). לחץ על החץ: <b>שיטה</b> POST, <b>גוף הבקשה</b> JSON, הוסף שדה <b>טקסט</b> בשם <code>line</code> שהערך שלו הוא המשתנה <b>טקסט</b>."],
     ["Paste the same link in the box above and tap <b>Connect</b>. From then on, each Apple Pay purchase shows up by itself when you open the jar.",
      "הדבק את אותו קישור בתיבה למעלה ולחץ <b>חיבור</b>. מעכשיו כל קנייה ב־Apple Pay תופיע לבד כשתפתח את הצנצנת."]
   ];
@@ -2804,14 +2804,19 @@ openSheet("settings-sheet");
   }
 
   // ---- inbox: the shortcut posts each purchase online; the app pulls new ones by itself ----
-  const apInbox = () => { const u = String(apStore().inbox || ""); return /^https:\/\/\S+\/add\/?$/.test(u) ? u.replace(/\/add\/?$/, "/list") : ""; };
+  // Google Apps Script inbox: one link ending in /exec for both sending and reading. Old n8n links end in /add (read from /list).
+  const AP_LINK = /^https:\/\/\S+\/(add|exec)\/?$/;
+  const apInbox = () => { const u = String(apStore().inbox || ""); return AP_LINK.test(u) ? u.replace(/\/add\/?$/, "/list").replace(/\/$/, "") : ""; };
+  // After moving to a new inbox, skip purchases that already came in from the old one.
+  const apHave = (it) => [state.entries].concat(state.jars.map(j => j.entries)).some(list => list.some(e =>
+    e.via === "applepay" && e.amount === it.amount && Math.abs(daysBetween(e.date, it.date)) <= 1 && norm(e.note) === norm(it.note)));
   let apBusy = false, apLast = 0, freshGen = 0;
   async function apSync(manual) {
     const url = apInbox();
     if (!url || apBusy || (!manual && Date.now() - apLast < 60000)) return null;
     apBusy = true; apLast = Date.now(); const gen = freshGen;
     try {
-      const after = Number(apStore().after) || 0;
+      const after = Number(apStore().after) || 0, moved = !!apStore().moved;
       const res = await fetch(url + "?after=" + after + "&t=" + Date.now(), { cache: "no-store" });
       if (!res.ok) throw new Error("HTTP " + res.status);
       const data = await res.json();
@@ -2821,11 +2826,11 @@ openSheet("settings-sheet");
       for (const r of rows) {
         const id = Number(r.id) || 0; if (id <= after) continue;
         if (id > max) max = id;
-        const it = apParseLine(r.line); if (!it || apOld(it)) continue;
+        const it = apParseLine(r.line); if (!it || apOld(it) || (moved && apHave(it))) continue;
         it.apId = id; it.key = "inbox:" + id;
         if (it.foreign) hold.push(it); else if (apAdd(it, null, now + added)) added++; else matched++;
       }
-      apPut({ after: max, pending: apPending().concat(hold).slice(-200) });
+      apPut({ after: max, moved: false, pending: apPending().concat(hold).slice(-200) });
       if (matched && !added) saveLocal();
       if (added) { saveLocal(); render(); setStatus(added === 1 ? tr("Added 1 Apple Pay purchase.") : t("Added {0} Apple Pay purchases.", added)); }
       else if (hold.length) render();
@@ -2912,8 +2917,8 @@ openSheet("settings-sheet");
   }
   $("ap-connect").addEventListener("click", async () => {
     const u = $("ap-inbox").value.trim();
-    if (!/^https:\/\/\S+\/add\/?$/.test(u)) { $("ap-inbox-err").textContent = tr("Paste the full link. It starts with https:// and ends with /add."); return; }
-    apPut({ inbox: u }); $("ap-inbox-err").textContent = "";
+    if (!AP_LINK.test(u)) { $("ap-inbox-err").textContent = tr("Paste the full link. It starts with https:// and ends with /exec."); return; }
+    if (u !== String(apStore().inbox || "")) apPut({ inbox: u, after: 0, moved: !!apStore().inbox }); $("ap-inbox-err").textContent = "";
     $("ap-read").textContent = tr("Check again"); $("ap-paste-field").hidden = true;
     await apInboxCheck(); apBadge();
   });
