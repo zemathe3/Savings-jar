@@ -218,25 +218,18 @@ header.top .brand { flex: 1; min-width: 0; overflow: hidden; text-overflow: elli
 .row.link .dot { background: var(--line); color: var(--muted); }
 @media (prefers-reduced-motion: reduce) { .drawer { animation: none; } #blackhole .spin, #blackhole .spin2 { animation: none; } .jar.pulse, .balance.pulse { animation: none; } .fill-level { transition: none; } }
 
-/* ---- v6: budgets (candle), monthly jars, recurring, insights, reports ---- */
-:root { --wax: #fff3d6; --wax-edge: #c9a96a; --flame: #f59a23; --flame-core: #ffe08a; --hot: #e5482b; --warn: #b4540f; --warn-soft: #fbe9d6; --good: #1f7a4d; --good-soft: #d8ebe1; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --wax: #efe2c2; --wax-edge: #a98b4f; --warn: #ffb170; --warn-soft: #3a2615; --good: #63d39b; --good-soft: #1d3a2d; } }
-:root[data-theme="dark"] { --wax: #efe2c2; --wax-edge: #a98b4f; --warn: #ffb170; --warn-soft: #3a2615; --good: #63d39b; --good-soft: #1d3a2d; }
-/* budget mode swaps the green "growing" palette for a warm "burning" one */
+/* ---- v6: budgets, monthly jars, recurring, insights, reports ---- */
+:root { --warn: #b4540f; --warn-soft: #fbe9d6; --good: #1f7a4d; --good-soft: #d8ebe1; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --warn: #ffb170; --warn-soft: #3a2615; --good: #63d39b; --good-soft: #1d3a2d; } }
+:root[data-theme="dark"] { --warn: #ffb170; --warn-soft: #3a2615; --good: #63d39b; --good-soft: #1d3a2d; }
+/* budget mode swaps the green saving palette for a warm spending one */
 body[data-mode="budget"] { --accent: #b4540f; --accent-soft: #fbe7d3; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) body[data-mode="budget"] { --accent: #ffa45c; --accent-soft: #3a2615; } }
 :root[data-theme="dark"] body[data-mode="budget"] { --accent: #ffa45c; --accent-soft: #3a2615; }
 
-.candle { flex: 0 0 auto; width: 80px; height: 120px; position: relative; }
-.candle svg { width: 100%; height: 100%; display: block; overflow: visible; }
-#flame { transform-origin: 32px 22px; animation: flicker 1.6s ease-in-out infinite; }
-#flame.hot path:first-child { fill: var(--hot); }
-#flame.hot { animation-duration: 0.5s; }
-@keyframes flicker { 0%,100% { transform: scale(1) rotate(0); } 30% { transform: scale(1.06, 0.94) rotate(-3deg); } 60% { transform: scale(0.95, 1.07) rotate(2deg); } }
-.candle.flare #flame { animation: flare 0.7s ease-out; }
-@keyframes flare { 0% { transform: scale(1); } 35% { transform: scale(1.7); } 100% { transform: scale(1); } }
-#smoke path { animation: smoke 2.6s ease-out infinite; }
-@keyframes smoke { from { opacity: 0.7; transform: translateY(0); } to { opacity: 0; transform: translateY(-14px); } }
+.spend-bar { height: 14px; margin: 4px 0; background: var(--warn-soft); }
+.spend-bar > i { background: var(--warn); }
+.spend-bar.spent > i { background: var(--expense); }
 .pace { font-size: 0.85rem; font-weight: 600; }
 .pace.bad { color: var(--expense); }
 .pace.ok { color: var(--good); }
@@ -324,7 +317,7 @@ select { width: 100%; border: 1.5px solid var(--line); border-radius: 14px; back
 .ai-note { font-size: 0.85rem; color: var(--muted); line-height: 1.45; }
 .drawer .plain .cnt { margin-left: auto; font-size: 0.8rem; color: var(--muted); }
 .jar-link .mini i.budget { background: var(--warn); }
-.jar-link .mini i.budget.low { background: var(--expense); }
+.jar-link .mini i.budget.over { background: var(--expense); }
 .back-row { display: flex; }
 .mode-card { display: flex; align-items: center; gap: 14px; padding: 14px; border-radius: 16px; border: 1.5px solid var(--line); background: var(--bg); }
 .mode-card.on { border-color: var(--warn); background: var(--warn-soft); }
@@ -355,7 +348,6 @@ select { width: 100%; border: 1.5px solid var(--line); border-radius: 14px; back
 .pdf-page .box { border: 1px solid #ddd; border-radius: 8px; padding: 8px 10px; }
 .pdf-page .box b { display: block; font-size: 16px; margin-top: 2px; }
 .pdf-page .foot { margin-top: auto; color: #888; font-size: 9px; display: flex; justify-content: space-between; }
-@media (prefers-reduced-motion: reduce) { #flame, #smoke path { animation: none; } }
 /* Hebrew: right-to-left */
 .row, .jar-link, .drawer .plain, .catrow { text-align: start; }
 .tag { margin-left: 0; margin-inline-start: 6px; }
@@ -457,8 +449,8 @@ li.off .st-cat { display: none; }
 #entry-sheet > *, #worth-sheet > *, #settings-sheet > * { flex-shrink: 0; }
 #worth-sheet .hint, #worth-wipe { margin: 0; }
 #worth-wipe { font-size: 0.92rem; line-height: 1.45; padding: 12px 14px; border-radius: 14px; background: var(--expense-soft); }
-.over { border-top: 1px solid var(--line); padding-top: 16px; display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
-.over .hint { margin: 0; }
+div.over:not(.bar) { border-top: 1px solid var(--line); padding-top: 16px; display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
+div.over .hint { margin: 0; }
 [dir="rtl"] #go-home svg { transform: scaleX(-1); }
 /* ---- v16: bright green page. Cards keep their own light or dark colors; what sits straight on the green is dark. ---- */
 :root { --page: #4dc793; --on-page: #07251a; --on-page-soft: #0f3a28; --card-ink: var(--ink); --card-muted: var(--muted); }
@@ -561,32 +553,10 @@ body { background: var(--page); color: var(--on-page); }
     </div>
   </section>
 
-  <section class="goal-card" aria-label="Budget left" id="budget-card" hidden>
-    <div class="candle" id="candle" aria-hidden="true">
-      <svg viewBox="0 0 64 120">
-        <defs><clipPath id="candleclip"><rect x="0" y="-30" width="64" height="140"/></clipPath></defs>
-        <ellipse cx="32" cy="110" rx="28" ry="6" fill="var(--line)"/>
-        <g clip-path="url(#candleclip)">
-          <g id="wax" class="fill-level" style="transform: translateY(0px)">
-            <rect x="19" y="30" width="26" height="80" rx="3" fill="var(--wax)" stroke="var(--wax-edge)" stroke-width="1.5"/>
-            <path d="M19 34 Q19 30 23 30 H41 Q45 30 45 34 V40 Q43 46 41 40 Q39 35 36 38 V48 Q34 53 32 48 V38 Q28 35 25 39 V44 Q22 49 21 43 Z" fill="var(--wax-edge)" opacity="0.35"/>
-            <line x1="32" y1="22" x2="32" y2="30" stroke="var(--ink)" stroke-width="1.6" stroke-linecap="round"/>
-            <g id="flame">
-              <path d="M32 2 C 39 11, 40 17, 32 24 C 24 17, 25 11, 32 2 Z" fill="var(--flame)"/>
-              <path d="M32 10 C 35 14, 36 18, 32 22 C 28 18, 29 14, 32 10 Z" fill="var(--flame-core)"/>
-            </g>
-            <g id="smoke" visibility="hidden" stroke="var(--muted)" stroke-width="1.5" fill="none" stroke-linecap="round">
-              <path d="M32 22 C 28 16, 36 12, 32 6"/><path d="M35 20 C 39 14, 33 10, 37 4" style="animation-delay: 1.2s"/>
-            </g>
-          </g>
-        </g>
-        <rect x="0" y="110" width="64" height="12" fill="var(--surface)"/>
-        <ellipse cx="32" cy="110" rx="28" ry="6" fill="none" stroke="var(--muted)" stroke-width="1.5"/>
-        <line id="paceline" x1="10" x2="54" y1="30" y2="30" stroke="var(--muted)" stroke-width="1.5" stroke-dasharray="3 3"/>
-      </svg>
-    </div>
+  <section class="goal-card" aria-label="Budget spent" id="budget-card" hidden>
     <div class="goal-text">
       <div class="pct num" id="b-pct">0%</div>
+      <div class="bar spend-bar" id="b-bar" aria-hidden="true"><i></i></div>
       <div class="goal-line num" id="b-line"></div>
       <div class="pace" id="b-pace"></div>
       <div class="left num" id="b-reset"></div>
@@ -698,7 +668,7 @@ body { background: var(--page); color: var(--on-page); }
     Insights
   </button>
   <button type="button" class="plain" id="sg-open">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 11h8v10H8zM12 11V8M12 2c2 2.5 2 4 0 6-2-2-2-3.5 0-6z"/></svg>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16v4H4zM4 14h16v4H4zM8 6v4M14 14v4"/></svg>
     Suggest budgets
   </button>
   <button type="button" class="plain add" id="new-jar">
@@ -1024,7 +994,7 @@ body { background: var(--page); color: var(--on-page); }
 <script>
 (function () {
   const LS = "savings-jar-v1";
-  const APP_VERSION = "20";
+  const APP_VERSION = "21";
   const state = { start: { amount: 0, at: 0, date: "" }, freshAsked: false, entries: [], jars: [], recurring: [], limits: {}, currency: "ILS", lang: "en", sound: true, current: "main", view: "jar", openRow: null, showAll: false, histShow: "all", histSort: "new", histMonth: false, histOpen: false, repMonth: "", repOpen: null };
   const SYM = { USD: "$", ILS: "₪" };
   const MAX = 100000000000;
@@ -1113,7 +1083,7 @@ body { background: var(--page); color: var(--on-page); }
     "Recurring item": "תשלום קבוע", "Amount each time": "סכום בכל פעם", "Active": "פעיל", "Turn off to pause it without deleting.": "כבה כדי להשהות בלי למחוק.",
     "Save changes": "שמירת שינויים", "Stop repeating": "הפסקת החזרה", "Changes apply to future dates. Past entries stay in your history.": "השינויים חלים על תאריכים עתידיים. רשומות קודמות נשארות בהיסטוריה.",
     "Monthly limit": "תקרה חודשית", "Most I want to spend here each month": "הכי הרבה שאני רוצה להוציא כאן בחודש", "Save limit": "שמירת תקרה", "No limit": "בלי תקרה",
-    "Link to main jar": "קישור לצנצנת הראשית", "Goal progress": "התקדמות ליעד", "Budget left": "נשאר בתקציב", "Menu": "תפריט",
+    "Link to main jar": "קישור לצנצנת הראשית", "Goal progress": "התקדמות ליעד", "Budget spent": "הוצאת מהתקציב", "Menu": "תפריט",
     // jar & budget view
     "Tools": "כלים", "Budget": "תקציב", "Monthly jar": "צנצנת חודשית", "Side jar": "צנצנת צד", "Edit this budget": "עריכת התקציב",
     "Count spending in My money": "לספור הוצאות בכסף שלי",
@@ -1131,13 +1101,13 @@ body { background: var(--page); color: var(--on-page); }
     "In this jar this month": "בצנצנת החודש", "In this jar": "בצנצנת", "Add money": "הוספת כסף", "Spend from jar": "הוצאה מהצנצנת",
     "{0} in · {1} out": "{0} נכנס · {1} יצא", "empties {0}": "מתרוקנת {0}", "You're {0} in the minus": "אתה במינוס של {0}",
     "Goal reached. Nice work!": "הגעת ליעד. כל הכבוד!", "{0} to go": "עוד {0}", "This month": "החודש",
-    "{0}% left": "נשאר {0}%", "Burned out. {0} over budget.": "הנר כבה. חריגה של {0}.", "Burned out. Nothing left.": "הנר כבה. לא נשאר כלום.",
+    "{0}% spent": "{0}% הוצאו", "{0} over budget.": "חריגה של {0} מהתקציב.", "All spent. Nothing left.": "הכול הוצא. לא נשאר כלום.",
     "{0} a day for 1 day": "{0} ליום, ליום אחד", "{0} a day for {1} days": "{0} ליום, ל־{1} ימים",
-    "Burning fast. At this pace it runs out {0}.": "נשרף מהר. בקצב הזה ייגמר ב־{0}.", "On pace. Keep the flame small.": "בקצב טוב. לשמור על להבה קטנה.",
-    "{0} of {1}": "{0} מתוך {1}", "of": "מתוך", "Relights {0} with {1}": "נדלק מחדש ב־{0} עם {1}", "One-time budget": "תקציב חד־פעמי",
+    "Spending fast. At this pace it runs out {0}.": "מוציאים מהר. בקצב הזה ייגמר ב־{0}.", "On pace.": "בקצב טוב.",
+    "{0} of {1}": "{0} מתוך {1}", "of": "מתוך", "Starts again {0} with {1}": "מתחיל מחדש ב־{0} עם {1}", "One-time budget": "תקציב חד־פעמי",
     "Spent": "הוצאה", "Expense": "הוצאה", "Added": "נוסף", "Income": "הכנסה", "from main jar": "מהצנצנת הראשית", "new money": "כסף חדש", "repeats": "חוזר",
     "1 entry": "רשומה אחת", "{0} entries": "{0} רשומות", "Show all {0}": "להציג את כל ה־{0}", "Earlier months": "חודשים קודמים",
-    "Nothing spent yet. Tap Log spending each time you pay, and watch the candle.": "עוד לא הוצאת כלום. לחץ ״רישום הוצאה״ בכל פעם שאתה משלם, ותראה את הנר.",
+    "Nothing spent yet. Tap Log spending each time you pay, and the bar fills up.": "עוד לא הוצאת כלום. לחץ ״רישום הוצאה״ בכל פעם שאתה משלם, והפס יתמלא.",
     "Empty for this month. Tap Add money to fill it.": "ריקה החודש. לחץ ״הוספת כסף״ כדי למלא.",
     "This jar is empty. Tap Add money to put something in it.": "הצנצנת ריקה. לחץ ״הוספת כסף״ כדי לשים בה משהו.",
     "Nothing here yet. Tap Add income when you get paid and Add expense when you spend, and your total updates right away.": "עוד אין כאן כלום. לחץ ״הוספת הכנסה״ כשמקבלים כסף ו״הוספת הוצאה״ כשמוציאים, והסכום מתעדכן מיד.",
@@ -1173,7 +1143,7 @@ body { background: var(--page); color: var(--on-page); }
     "Spending is calmer than last month": "ההוצאות רגועות יותר מבחודש שעבר",
     "So far {0} this month, vs {1} by the same day last month. Keep it up.": "עד עכשיו {0} החודש, לעומת {1} עד אותו יום בחודש שעבר. ככה ממשיכים.",
     "{0} is up this month": "{0} עלה החודש",
-    "{0} so far, vs {1} by this point last month. Want a budget for it so you see it burning down?": "{0} עד עכשיו, לעומת {1} באותה נקודה בחודש שעבר. רוצה תקציב בשבילו, כדי לראות אותו נשרף?",
+    "{0} so far, vs {1} by this point last month. Want a budget for it, so you can keep an eye on it?": "{0} עד עכשיו, לעומת {1} באותה נקודה בחודש שעבר. רוצה תקציב בשבילו, כדי לעקוב אחריו?",
     "Make a {0} budget": "יצירת תקציב ל{0}", "Wants took {0}% of your income in {1}": "רצונות לקחו {0}% מההכנסה ב־{1}",
     "The usual guide is 30%. Bringing wants down to 30% would have kept another {0} that month.": "ההמלצה המקובלת היא 30%. הורדה ל־30% הייתה משאירה עוד {0} באותו חודש.",
     "You kept {0}% of your income in {1}": "שמרת {0}% מההכנסה ב־{1}", "That beats the 20% rule of thumb. Nice.": "זה יותר מכלל ה־20%. יפה.",
@@ -1192,8 +1162,8 @@ body { background: var(--page); color: var(--on-page); }
     "Together {0} a month ({1} a year). Worth checking if you still use all of them.": "ביחד {0} בחודש ({1} בשנה). כדאי לבדוק אם אתה עדיין משתמש בכולם.",
     "See recurring": "לתשלומים הקבועים", "Repeating costs: {0} a month": "הוצאות קבועות: {0} בחודש", "That's {0} a year before anything else.": "זה {0} בשנה לפני כל דבר אחר.",
     "Add your recurring items": "הוסף את התשלומים הקבועים", "Rent, salary, phone and subscriptions let me forecast cash dips before payday.": "שכר דירה, משכורת, טלפון ומנויים יעזרו לי לחזות ירידה ביתרה לפני המשכורת.",
-    "Add recurring": "הוספת קבוע", "{0} budget is burned out": "התקציב {0} כבה",
-    "You're {0} over, with {1} days until it relights.": "חרגת ב־{0}, ונשארו {1} ימים עד שיידלק מחדש.", "{0} is burning fast": "{0} נשרף מהר",
+    "Add recurring": "הוספת קבוע", "{0} budget is all spent": "התקציב {0} נגמר",
+    "You're {0} over, with {1} days until it starts again.": "חרגת ב־{0}, ונשארו {1} ימים עד שיתחיל מחדש.", "{0} is filling fast": "{0} מתמלא מהר",
     "{0}% used with {1}% of the month gone. At this pace it runs out {2}. Try {3} a day.": "נוצלו {0}% כשעברו {1}% מהחודש. בקצב הזה ייגמר ב־{2}. נסה {3} ליום.",
    
    
@@ -1214,9 +1184,9 @@ body { background: var(--page); color: var(--on-page); }
     "Saved. It starts on {0}.": "נשמר. מתחיל ב־{0}.",
     // jar sheet
     "The {0} of each month": "ב־{0} בכל חודש", "The last day of each month": "ביום האחרון של כל חודש",
-    "On: money to spend, shown as a candle that burns down as you spend. When it's gone, it's gone.": "פועל: כסף להוצאה, שמוצג כנר שנשרף ככל שמוציאים. כשהוא נגמר, הוא נגמר.",
+    "On: money to spend, with a bar that fills up as you spend it.": "פועל: כסף להוצאה, עם פס שמתמלא ככל שמוציאים.",
     "Amount for each month": "סכום לכל חודש", "Total to spend": "סה״כ להוצאה", "Groceries, eating out, Zanzibar trip…": "סופר, מסעדות, טיול לזנזיבר…",
-    "The candle relights with the full amount each month.": "הנר נדלק מחדש עם הסכום המלא כל חודש.", "Starts empty again each month, like an allowance.": "מתחילה ריקה כל חודש, כמו דמי כיס.",
+    "Starts again with the full amount each month.": "מתחיל מחדש עם הסכום המלא כל חודש.", "Starts empty again each month, like an allowance.": "מתחילה ריקה כל חודש, כמו דמי כיס.",
     "Edit {0}": "עריכת {0}", "Give the budget a name, like Groceries.": "תן לתקציב שם, למשל סופר.", "Give the jar a name, like Vacation.": "תן לצנצנת שם, למשל חופשה.",
     "Enter an amount above {0}0, like 2000.": "הכנס סכום גדול מ־{0}0, למשל 2000.", "Delete {0} and its history?": "למחוק את {0} ואת ההיסטוריה?",
     "The {0} you moved from your main jar goes back to it.": "ה־{0} שהעברת מהצנצנת הראשית יחזרו אליה.",
@@ -1622,7 +1592,7 @@ body { background: var(--page); color: var(--on-page); }
       $("add-in-label").textContent = tr("Top up");
       $("add-out-label").textContent = tr("Log spending");
       $("sub").textContent = t("{0} spent of {1}", fmt(st.out), fmt(st.limit));
-      renderCandle(jar, st);
+      renderSpent(jar, st);
     } else {
       $("bal-label").textContent = tr(jar ? (jar.reset ? "In this jar this month" : "In this jar") : "I have now");
       $("add-in-label").textContent = tr(jar ? "Add money" : "Add income");
@@ -1658,38 +1628,28 @@ body { background: var(--page); color: var(--on-page); }
     const daysLeft = Math.max(1, total - gone + 1);
     return { total, gone, daysLeft, elapsed: gone / total };
   }
-  function renderCandle(jar, st) {
-    const frac = st.limit > 0 ? Math.max(0, Math.min(1, st.left / st.limit)) : 0;
-    const pace = budgetPace(jar, st);
-    const H = 76; // wax height in svg units
-    $("wax").style.transform = "translateY(" + ((1 - frac) * H) + "px)";
-    const out = st.left <= 0;
-    $("flame").setAttribute("visibility", out ? "hidden" : "visible");
-    $("smoke").setAttribute("visibility", out ? "visible" : "hidden");
-    const paceLine = $("paceline");
-    let fast = false;
-    if (pace) {
-      const should = 1 - pace.elapsed; // where the candle should be today
-      paceLine.setAttribute("y1", 30 + (1 - should) * H); paceLine.setAttribute("y2", 30 + (1 - should) * H);
-      paceLine.setAttribute("visibility", "visible");
-      fast = frac < should - 0.03 && !out;
-    } else paceLine.setAttribute("visibility", "hidden");
-    $("flame").classList.toggle("hot", fast);
-    $("b-pct").textContent = t("{0}% left", Math.round(frac * 100));
+  const spentPct = (st) => st.limit > 0 ? st.out / st.limit * 100 : 0;
+  function renderSpent(jar, st) {
+    const pct = spentPct(st), pace = budgetPace(jar, st), out = st.left <= 0;
+    // ahead of the days that have passed
+    const fast = !!pace && pct > (pace.elapsed + 0.03) * 100 && !out;
+    $("b-bar").firstElementChild.style.width = Math.min(100, pct) + "%";
+    $("b-bar").classList.toggle("spent", out);
+    $("b-pct").textContent = t("{0}% spent", Math.round(pct));
     $("b-line").textContent = "";
     const p = $("b-pace");
     p.className = "pace";
-    if (out) { p.classList.add("bad"); p.textContent = st.left < 0 ? t("Burned out. {0} over budget.", fmt(-st.left)) : tr("Burned out. Nothing left."); }
+    if (out) { p.classList.add("bad"); p.textContent = st.left < 0 ? t("{0} over budget.", fmt(-st.left)) : tr("All spent. Nothing left."); }
     else if (pace) {
       const perDay = Math.floor(st.left / pace.daysLeft);
       $("b-line").textContent = t(pace.daysLeft === 1 ? "{0} a day for 1 day" : "{0} a day for {1} days", fmt0(perDay), pace.daysLeft);
       if (fast) {
         const rate = st.out / pace.gone;
         const runs = rate > 0 ? Math.floor(st.left / rate) : 99;
-        p.classList.add("bad"); p.textContent = t("Burning fast. At this pace it runs out {0}.", prettyDate(addDays(today(), runs)));
-      } else { p.classList.add("ok"); p.textContent = tr("On pace. Keep the flame small."); }
-    } else { $("b-line").textContent = t("{0} of {1}", fmt(st.left), fmt(st.limit)); p.textContent = ""; }
-    $("b-reset").textContent = st.period ? t("Relights {0} with {1}", prettyDate(st.period.next), fmt0(jar.goal)) : tr("One-time budget");
+        p.classList.add("bad"); p.textContent = t("Spending fast. At this pace it runs out {0}.", prettyDate(addDays(today(), runs)));
+      } else { p.classList.add("ok"); p.textContent = tr("On pace."); }
+    } else { $("b-line").textContent = t("{0} left", fmt(st.left)); p.textContent = ""; }
+    $("b-reset").textContent = st.period ? t("Starts again {0} with {1}", prettyDate(st.period.next), fmt0(jar.goal)) : tr("One-time budget");
   }
 
   function rowEl(e, jar, sort) {
@@ -1769,7 +1729,7 @@ body { background: var(--page); color: var(--on-page); }
     if (!rows.length) {
       $("count").textContent = "";
       wrap.appendChild(h("div", { class: "empty", text: tr(jar
-        ? (budget && fillOf(jar) ? "Nothing here yet. Purchases that belong here show up by themselves." : budget ? "Nothing spent yet. Tap Log spending each time you pay, and watch the candle." : jar.reset ? "Empty for this month. Tap Add money to fill it." : "This jar is empty. Tap Add money to put something in it.")
+        ? (budget && fillOf(jar) ? "Nothing here yet. Purchases that belong here show up by themselves." : budget ? "Nothing spent yet. Tap Log spending each time you pay, and the bar fills up." : jar.reset ? "Empty for this month. Tap Add money to fill it." : "This jar is empty. Tap Add money to put something in it.")
         : "Nothing here yet. Tap Add income when you get paid and Add expense when you spend, and your total updates right away.") }));
       return;
     }
@@ -1865,10 +1825,10 @@ body { background: var(--page); color: var(--on-page); }
   function renderDrawer() {
     const mk = (it, budget) => {
       const b = h("button", { type: "button", class: "jar-link", "aria-current": String(state.view === "jar" && state.current === it.id) });
-      const right = budget ? t("{0} left", fmt0(it.bal)) : fmt(it.bal);
+      const right = budget ? t("{0} of {1}", fmt0(it.out), fmt0(it.limit)) : fmt(it.bal);
       b.append(h("span", { class: "top-line" }, h("span", { class: "nm" }, it.name, it.reset ? h("span", { class: "tag", text: "↻" }) : null), h("span", { class: "bl num" + (it.bal < 0 ? " neg" : ""), text: right })));
-      const w = budget ? Math.max(0, Math.min(100, it.bal / it.limit * 100)) : it.goal ? Math.min(100, Math.max(0, it.bal) / it.goal * 100) : 0;
-      if (it.goal || budget) b.append(h("span", { class: "mini" }, h("i", { class: budget ? "budget" + (w < 20 ? " low" : "") : "", style: "width:" + w + "%" })));
+      const w = budget ? Math.min(100, spentPct(it)) : it.goal ? Math.min(100, Math.max(0, it.bal) / it.goal * 100) : 0;
+      if (it.goal || budget) b.append(h("span", { class: "mini" }, h("i", { class: budget ? "budget" + (w >= 100 ? " over" : "") : "", style: "width:" + w + "%" })));
       b.addEventListener("click", () => { goTo(it.id); closeDrawer(); });
       return b;
     };
@@ -1877,7 +1837,7 @@ body { background: var(--page); color: var(--on-page); }
     const blist = $("budget-list"); blist.replaceChildren();
     for (const j of state.jars) {
       const st = jarState(j);
-      if (j.kind === "budget") blist.append(mk({ id: j.id, name: j.name, bal: st.left, limit: st.limit, reset: j.reset }, true));
+      if (j.kind === "budget") blist.append(mk({ id: j.id, name: j.name, bal: st.left, out: st.out, limit: st.limit, reset: j.reset }, true));
       else list.append(mk({ id: j.id, name: j.name, goal: j.goal, bal: st.bal, reset: j.reset }));
     }
     $("budget-sec").hidden = !state.jars.some(j => j.kind === "budget");
@@ -2172,7 +2132,7 @@ body { background: var(--page); color: var(--on-page); }
     if (day >= 7) {
       const now = catSum(mk + "-01", T), before = catSum(pk + "-01", pk + "-" + pad(day));
       const jumps = Object.keys(now).filter(c => CAT[c] && CAT[c].g === "want" && now[c] - (before[c] || 0) > 15000 && now[c] > (before[c] || 0) * 1.3).sort((a, b) => (now[b] - (before[b] || 0)) - (now[a] - (before[a] || 0)));
-      if (jumps[0]) { const c = jumps[0]; add("warn", CAT[c].ic, t("{0} is up this month", catName(CAT[c])), t("{0} so far, vs {1} by this point last month. Want a budget for it so you see it burning down?", fmt0(now[c]), fmt0(before[c] || 0)), { label: t("Make a {0} budget", catName(CAT[c])), fn: () => quickBudget(c, Math.round((lastFullCat(c) || now[c]) * 0.85 / 1000) * 1000) }); }
+      if (jumps[0]) { const c = jumps[0]; add("warn", CAT[c].ic, t("{0} is up this month", catName(CAT[c])), t("{0} so far, vs {1} by this point last month. Want a budget for it, so you can keep an eye on it?", fmt0(now[c]), fmt0(before[c] || 0)), { label: t("Make a {0} budget", catName(CAT[c])), fn: () => quickBudget(c, Math.round((lastFullCat(c) || now[c]) * 0.85 / 1000) * 1000) }); }
     }
     // 3. 50/30/20 on last full month (or this month)
     const evalKey = monthData(pk).incTotal > 0 ? pk : mk;
@@ -2206,13 +2166,13 @@ body { background: var(--page); color: var(--on-page); }
       if (subs.length >= 3) add("tip", "🔁", t("You have {0} smaller repeating payments", subs.length), t("Together {0} a month ({1} a year). Worth checking if you still use all of them.", fmt0(subs.reduce((s, r) => s + monthlyEq(r), 0)), fmt0(subs.reduce((s, r) => s + monthlyEq(r), 0) * 12)), { label: tr("See recurring"), fn: () => goView("recurring") });
       else if (m > 0) add("info", "🔁", t("Repeating costs: {0} a month", fmt0(m)), t("That's {0} a year before anything else.", fmt0(m * 12)));
     } else add("info", "🔁", tr("Add your recurring items"), tr("Rent, salary, phone and subscriptions let me forecast cash dips before payday."), { label: tr("Add recurring"), fn: () => goView("recurring") });
-    // 7. budgets burning too fast
+    // 7. budgets filling too fast
     for (const j of state.jars.filter(j => j.kind === "budget")) {
       const st = jarState(j), p = budgetPace(j, st);
       if (!p || st.limit <= 0) continue;
       const used = st.out / st.limit;
-      if (st.left <= 0) add("warn", "🕯️", t("{0} budget is burned out", j.name), t("You're {0} over, with {1} days until it relights.", fmt0(-st.left), p.daysLeft));
-      else if (used > p.elapsed + 0.15) { const rate = st.out / p.gone; add("warn", "🔥", t("{0} is burning fast", j.name), t("{0}% used with {1}% of the month gone. At this pace it runs out {2}. Try {3} a day.", Math.round(used * 100), Math.round(p.elapsed * 100), prettyDate(addDays(T, Math.floor(st.left / rate))), fmt0(st.left / p.daysLeft))); }
+      if (st.left <= 0) add("warn", "🧾", t("{0} budget is all spent", j.name), t("You're {0} over, with {1} days until it starts again.", fmt0(-st.left), p.daysLeft));
+      else if (used > p.elapsed + 0.15) { const rate = st.out / p.gone; add("warn", "🔥", t("{0} is filling fast", j.name), t("{0}% used with {1}% of the month gone. At this pace it runs out {2}. Try {3} a day.", Math.round(used * 100), Math.round(p.elapsed * 100), prettyDate(addDays(T, Math.floor(st.left / rate))), fmt0(st.left / p.daysLeft))); }
     }
     // 9. uncategorized
     const unc = ex.filter(e => !e.cat && e.date >= since60).length;
@@ -2309,15 +2269,6 @@ body { background: var(--page); color: var(--on-page); }
   }
   function clink(ctx, at) { const f = 2100 + Math.random() * 500; tone(ctx, at, f, 0.12, "triangle", 0.18); tone(ctx, at, f * 1.5, 0.08, "sine", 0.08); }
   function chaChing(ctx, at) { tone(ctx, at, 1318.5, 0.18, "triangle", 0.22); tone(ctx, at + 0.11, 1760, 0.45, "triangle", 0.22); tone(ctx, at + 0.11, 2637, 0.35, "sine", 0.07); }
-  function fizz(ctx, at) { // a short "hiss" when the candle burns
-    try {
-      const len = Math.floor(ctx.sampleRate * 0.5), buf = ctx.createBuffer(1, len, ctx.sampleRate), data = buf.getChannelData(0);
-      for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / len);
-      const src = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
-      src.buffer = buf; f.type = "highpass"; f.frequency.value = 2500; g.gain.value = 0.12;
-      src.connect(f).connect(g).connect(ctx.destination); src.start(at);
-    } catch (e) {}
-  }
 
   // ---- coins ----
   function dropCoins(amountCents) {
@@ -2347,9 +2298,8 @@ body { background: var(--page); color: var(--on-page); }
     const last = Math.max(...landing);
     setTimeout(() => { jarEl.classList.remove("pulse"); void jarEl.offsetWidth; jarEl.classList.add("pulse"); }, last);
   }
-  function flare() {
-    const el = $("candle"); el.classList.remove("flare"); void el.offsetWidth; el.classList.add("flare");
-    const ctx = audio(); if (ctx) fizz(ctx, ctx.currentTime + 0.02);
+  function bump() { // spending landed in the budget
+    const ctx = audio(); if (ctx) clink(ctx, ctx.currentTime + 0.02);
   }
 
   // ---- entry sheet ----
@@ -2480,7 +2430,7 @@ body { background: var(--page); color: var(--on-page); }
     } else addEntry(Object.assign({ id: newId(), type, amount: c, note, cat, date, at: Date.now() }, inMain === undefined ? {} : { inMain }, bud ? { bud, sorted: Date.now() } : {}), jar);
     saveLocal(); closeSheets(); render();
     if (date <= today()) {
-      if (jar && jar.kind === "budget" && type === "out") requestAnimationFrame(flare);
+      if (jar && jar.kind === "budget" && type === "out") requestAnimationFrame(bump);
       else if (type === "in" && !(jar && jar.kind === "budget")) requestAnimationFrame(() => dropCoins(c));
     }
   });
@@ -2514,14 +2464,14 @@ openSheet("settings-sheet");
   function syncJarSheet() {
     const b = $("jar-budget").checked, r = $("jar-reset").checked;
     $("mode-card").classList.toggle("on", b);
-    $("mode-help").textContent = tr(b ? "On: money to spend, shown as a candle that burns down as you spend. When it's gone, it's gone." : "Off: a jar you fill up to save for something.");
+    $("mode-help").textContent = tr(b ? "On: money to spend, with a bar that fills up as you spend it." : "Off: a jar you fill up to save for something.");
     $("jar-goal-label").textContent = tr(b ? (r ? "Amount for each month" : "Total to spend") : "Goal");
     $("jar-name").placeholder = tr(b ? "Groceries, eating out, Zanzibar trip…" : "Vacation, new phone, car…");
     $("jar-cat-field").hidden = !b;
     if (b && !editingJar && !fillTouched) $("jar-cat").value = guessFill($("jar-name").value);
     $("jar-cat-help").textContent = fillHelp($("jar-cat").value, "");
     $("reset-day-field").hidden = !r;
-    $("reset-help").textContent = tr(b ? "The candle relights with the full amount each month." : "Starts empty again each month, like an allowance.");
+    $("reset-help").textContent = tr(b ? "Starts again with the full amount each month." : "Starts empty again each month, like an allowance.");
     $("leftover-card").hidden = b || !r;
     $("jar-save").className = "primary " + (b ? "out" : "in");
     if (!editingJar) $("jar-save").textContent = tr(b ? "Create budget" : "Create jar");
@@ -2985,7 +2935,7 @@ openSheet("settings-sheet");
     if (state.current !== id) goTo(id); else render();
     apBadge();
     setStatus(t("Added {0} Apple Pay purchases.", pick.length));
-    if (jar && jar.kind === "budget") requestAnimationFrame(flare);
+    if (jar && jar.kind === "budget") requestAnimationFrame(bump);
   });
 
   // ---- Card statement upload (v13): reading and matching live in lib/statement.js ----
