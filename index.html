@@ -9,11 +9,11 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Savings Jar">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="theme-color" content="#f2f5f1" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0f1512" media="(prefers-color-scheme: dark)">
-<link rel="apple-touch-icon" href="apple-touch-icon.png?v=14">
-<link rel="icon" type="image/png" href="icon-192.png?v=14">
-<link rel="manifest" href="manifest.webmanifest?v=14">
+<meta name="theme-color" content="#4dc793" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#4dc793" media="(prefers-color-scheme: dark)">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=16">
+<link rel="icon" type="image/png" href="icon-192.png?v=16">
+<link rel="manifest" href="manifest.webmanifest?v=16">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Inter:wght@400;500;600&display=swap">
 <style>
@@ -29,7 +29,7 @@ img { max-width: 100%; }
   --accent: #1f6b4f;
   --accent-soft: #d8ebe1;
   --income: #1f7a4d;
-  --expense: #c2412d;
+  --expense: #b03825;
   --expense-soft: #f8e1dc;
   --scrim: rgba(16, 24, 20, 0.45);
   --display: "Bricolage Grotesque", "Avenir Next", system-ui, sans-serif;
@@ -441,6 +441,18 @@ li.off .st-cat { display: none; }
 .over { border-top: 1px solid var(--line); padding-top: 16px; display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
 .over .hint { margin: 0; }
 [dir="rtl"] #go-home svg { transform: scaleX(-1); }
+/* ---- v16: bright green page. Cards keep their own light or dark colors; what sits straight on the green is dark. ---- */
+:root { --page: #4dc793; --on-page: #07251a; --on-page-soft: #0f3a28; --card-ink: var(--ink); --card-muted: var(--muted); }
+body { background: var(--page); color: var(--on-page); }
+.app { --ink: var(--on-page); --muted: var(--on-page-soft); }
+.app :is(.hero, .goal-card, .link-card, .card, .stat, .rows, .empty, .fresh-card, .hist-sum, .seg, .icon-btn, .pill, select) { --ink: var(--card-ink); --muted: var(--card-muted); }
+.app :is(.hero, .goal-card, .link-card, .card, .stat, .rows, .hist-sum, .fresh-card) { color: var(--ink); }
+.sheet, .drawer { color: var(--ink); }
+.hero { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 18px; }
+.app .primary:not(.in):not(.out) { background: var(--on-page); color: #ffffff; }
+.app .err, .app .grp-head .tot span { color: var(--on-page); }
+.app :is(button, select, a):focus-visible { outline-color: var(--on-page); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .actions .big.in { background: #12382a; color: #8ff0c3; } }
 </style>
 </head>
 <body>
@@ -453,7 +465,7 @@ li.off .st-cat { display: none; }
     <button class="icon-btn" id="open-menu" aria-label="Open menu">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
     </button>
-    <img class="logo" id="logo" src="icon-192.png?v=14" alt="" width="36" height="36">
+    <img class="logo" id="logo" src="icon-192.png?v=16" alt="" width="36" height="36">
     <div class="brand"><span class="kind" id="jar-kind">Main jar</span><span id="jar-title">Savings Jar</span></div>
   </header>
 
@@ -954,7 +966,7 @@ li.off .st-cat { display: none; }
 <script>
 (function () {
   const LS = "savings-jar-v1";
-  const APP_VERSION = "15";
+  const APP_VERSION = "16";
   const DEFAULT_GOAL = 5000000; // cents
   const state = { goal: DEFAULT_GOAL, goalDate: "", start: { amount: 0, at: 0, date: "" }, freshAsked: false, entries: [], jars: [], recurring: [], limits: {}, currency: "ILS", lang: "en", sound: true, current: "main", view: "jar", openRow: null, showAll: false, histShow: "all", histSort: "new", histMonth: false, histOpen: false, repMonth: "", repOpen: null };
   const SYM = { USD: "$", ILS: "₪" };
