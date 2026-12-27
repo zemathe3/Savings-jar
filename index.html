@@ -379,6 +379,21 @@ select { width: 100%; border: 1.5px solid var(--line); border-radius: 14px; back
 #ap-list li.off .what, #ap-list li.off .amt { opacity: 0.5; }
 textarea { width: 100%; min-width: 0; border: 1.5px solid var(--line); border-radius: 14px; background: var(--bg); color: var(--ink); padding: 12px 14px; font: 16px var(--body); resize: vertical; outline: none; }
 textarea:focus { border-color: var(--accent); }
+/* ---- v12: card statement upload ---- */
+#st-sheet > * { flex-shrink: 0; }
+#st-sheet input[type="checkbox"] { width: 22px; height: 22px; flex: 0 0 auto; accent-color: var(--expense); margin: 0; }
+#st-sheet .row { cursor: pointer; }
+#st-sheet li.off .what, #st-sheet li.off .amt { opacity: 0.55; }
+#st-sheet .warn { color: var(--warn); font-size: 0.8rem; }
+#st-sheet p.warn { margin: 0; line-height: 1.45; font-size: 0.88rem; }
+.st-cat { margin: -8px 0 12px; margin-inline-start: 50px; max-width: calc(100% - 66px); width: auto; border: 1px solid var(--line); border-radius: 999px; background: var(--bg); color: var(--ink); font: 16px var(--body); padding: 5px 10px; }
+.st-cat.todo { border-color: var(--warn); }
+li.off .st-cat { display: none; }
+.st-pick { text-align: center; cursor: pointer; display: block; }
+.st-pick input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.st-pick:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+.ap-help .rows { margin-top: 10px; }
+.imports { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
 .ap-help { background: var(--bg); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; }
 .ap-help summary { font-weight: 600; cursor: pointer; }
 .ap-help ol { margin: 10px 0 0; padding-inline-start: 22px; display: flex; flex-direction: column; gap: 8px; line-height: 1.45; font-size: 0.92rem; }
@@ -503,10 +518,16 @@ textarea:focus { border-color: var(--accent); }
       <span id="add-out-label">Add expense</span>
     </button>
   </section>
+  <div class="imports">
+  <button type="button" class="pill ap-btn" id="st-open">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7 9l5-5 5 5M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>
+    <span>Upload card statement</span>
+  </button>
   <button type="button" class="pill ap-btn" id="ap-open">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="13" rx="2.5"/><path d="M3 10h18M7 15h4"/></svg>
     <span>Add Apple Pay purchases</span>
   </button>
+  </div>
 
   <section class="ledger">
     <div class="ledger-head"><h2 id="hist-title">History</h2><span class="label num" id="count"></span></div>
@@ -798,12 +819,36 @@ textarea:focus { border-color: var(--accent); }
   <button type="button" class="ghost" data-close>Cancel</button>
 </form>
 
+<form class="sheet" id="st-sheet" hidden novalidate>
+  <div class="grab"></div>
+  <h3>Card statement</h3>
+  <p class="hint" id="st-msg"></p>
+  <label class="primary in st-pick" id="st-pick"><span>Choose the Excel file</span><input type="file" id="st-file" multiple accept=".xlsx,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv"></label>
+  <p class="warn" id="st-bill" hidden></p>
+  <ul class="rows" id="st-list" hidden></ul>
+  <details class="ap-help" id="st-have" hidden><summary id="st-have-sum"></summary><ul class="rows" id="st-have-list"></ul></details>
+  <details class="ap-help" id="st-gone" hidden><summary id="st-gone-sum"></summary><p class="hint">These were waiting for approval last time and this file doesn't have them. The shop may have cancelled them or charged a different amount. Tick the ones to remove.</p><ul class="rows" id="st-gone-list"></ul></details>
+  <div class="field" id="st-jar-field" hidden>
+    <label for="st-jar">Add them to</label>
+    <select id="st-jar"></select>
+  </div>
+  <div class="err" id="st-err"></div>
+  <button type="submit" class="primary out" id="st-save" hidden>Add expenses</button>
+  <details class="ap-help" id="st-help"><summary>How to get the file from Max</summary><ol>
+    <li>Sign in at max.co.il and open your list of transactions.</li>
+    <li>Pick the month and download it as Excel. On iPhone it goes to the Files app.</li>
+    <li>Come back here, tap Choose the Excel file, and pick it.</li>
+  </ol></details>
+  <button type="button" class="pill danger" id="st-undo" style="align-self:center" hidden></button>
+  <button type="button" class="ghost" data-close>Cancel</button>
+</form>
+
 <div class="pdf-host" id="pdf-host" aria-hidden="true"></div>
 
 <script>
 (function () {
   const LS = "savings-jar-v1";
-  const APP_VERSION = "11";
+  const APP_VERSION = "12";
   const DEFAULT_GOAL = 5000000; // cents
   const state = { goal: DEFAULT_GOAL, goalDate: "", entries: [], jars: [], recurring: [], limits: {}, currency: "USD", lang: "en", sound: true, current: "main", view: "jar", openRow: null, showAll: false, histShow: "all", histSort: "new", histMonth: false, repMonth: "", repOpen: null };
   const SYM = { USD: "$", ILS: "₪" };
@@ -1008,7 +1053,28 @@ textarea:focus { border-color: var(--accent); }
     "{0} new purchases. Uncheck any you don't want.": "{0} קניות חדשות. בטל את הסימון של מה שלא צריך.",
     "1 new purchase.": "קנייה חדשה אחת.", "Add 1 expense": "הוספת הוצאה אחת", "Add {0} expenses": "הוספת {0} הוצאות",
     "Pick at least one purchase.": "סמן לפחות קנייה אחת.", "Added {0} Apple Pay purchases.": "נוספו {0} קניות מ־Apple Pay.",
-    "Different currency ({0}). Check the amount before adding.": "מטבע אחר ({0}). בדוק את הסכום לפני ההוספה."
+    "Different currency ({0}). Check the amount before adding.": "מטבע אחר ({0}). בדוק את הסכום לפני ההוספה.",
+    // v12: card statement upload
+    "Upload card statement": "העלאת פירוט אשראי", "Card statement": "פירוט כרטיס אשראי", "Choose the Excel file": "בחירת קובץ האקסל", "Choose another file": "בחירת קובץ אחר",
+    "Pick the Excel file from your card company. It's read on this phone and isn't sent anywhere.": "בחר את קובץ האקסל מחברת האשראי. הוא נקרא בטלפון הזה ולא נשלח לשום מקום.",
+    "Reading the file…": "קורא את הקובץ…", "Couldn't open the reader. Check your connection and try again.": "לא הצלחתי לטעון את הקורא. בדוק את החיבור ונסה שוב.",
+    "I couldn't find purchases in this file. Use the Excel (.xlsx) file from Max, not a PDF or a picture.": "לא מצאתי קניות בקובץ הזה. צריך את קובץ האקסל (‎.xlsx) של מקס, לא PDF או תמונה.",
+    "{0} on the statement, {1} to {2}: {3} to add, {4} already in the app.": "{0} בפירוט, {1} עד {2}: {3} להוספה, {4} כבר באפליקציה.",
+    "Already in the app ({0})": "כבר באפליקציה ({0})", "In the app as {0}, {1}, {2}": "באפליקציה: {0}, {1}, {2}",
+    "Might already be in the app as {0}, {1}, {2}. Tick to add it anyway.": "אולי כבר באפליקציה: {0}, {1}, {2}. סמן כדי להוסיף בכל זאת.",
+    "You left this out or deleted it before.": "השמטת או מחקת את זה בעבר.", "waiting for approval": "ממתין לקליטה", "payment {0} of {1}": "תשלום {0} מתוך {1}", "refund": "זיכוי",
+    "No shop name yet": "עוד אין שם בית עסק", "Pick a category": "בחירת קטגוריה",
+    "Waiting purchases not in this file ({0})": "קניות ממתינות שלא בקובץ הזה ({0})",
+    "These were waiting for approval last time and this file doesn't have them. The shop may have cancelled them or charged a different amount. Tick the ones to remove.": "הקניות האלה חיכו לקליטה בפעם הקודמת והן לא בקובץ הזה. ייתכן שבית העסק ביטל אותן או חייב סכום אחר. סמן את מה שצריך להסיר.",
+    "You also have {0} for {1} on {2}. If that's your card bill, delete it, or these purchases will count twice.": "יש לך גם {0} על סך {1} ב־{2}. אם זה חיוב כרטיס האשראי, מחק אותו, אחרת הקניות האלה ייספרו פעמיים.",
+    "My budgets, by category (the rest to the main jar)": "התקציבים שלי, לפי קטגוריה (השאר לצנצנת הראשית)",
+    "Add {0} from the statement": "הוספת {0} מהפירוט", "Done": "סיום", "Update the app": "עדכון האפליקציה",
+    "Statement added: {0} new.": "הפירוט נוסף: {0} חדשות.", "Everything matches the statement.": "הכול תואם לפירוט.",
+    "Undo last upload ({0} added {1})": "ביטול ההעלאה האחרונה ({0} נוספו {1})", "Tap again to remove them": "לחץ שוב כדי להסיר אותן", "Last upload removed.": "ההעלאה האחרונה הוסרה.",
+    "How to get the file from Max": "איך מורידים את הקובץ ממקס", "Sign in at max.co.il and open your list of transactions.": "היכנס ל־max.co.il ופתח את פירוט העסקאות.",
+    "Pick the month and download it as Excel. On iPhone it goes to the Files app.": "בחר חודש והורד אותו כאקסל. באייפון הוא נשמר באפליקציית קבצים.",
+    "Come back here, tap Choose the Excel file, and pick it.": "חזור לכאן, לחץ על בחירת קובץ האקסל ובחר אותו.",
+    "Phone storage is full, so nothing was added.": "האחסון בטלפון מלא, ולכן לא נוסף כלום."
   };
   const $ = (id) => document.getElementById(id);
   // ---- language ----
@@ -1686,7 +1752,7 @@ textarea:focus { border-color: var(--accent); }
 
   // ---- PDF (built on the phone: render pages to images, wrap them in a PDF) ----
   function loadScript(src) {
-    return new Promise((res, rej) => { if (document.querySelector('script[src="' + src + '"]')) return res(); const s = document.createElement("script"); s.src = src; s.onload = res; s.onerror = () => rej(new Error("load")); document.head.appendChild(s); });
+    return new Promise((res, rej) => { if (document.querySelector('script[src="' + src + '"]')) return res(); const s = document.createElement("script"); s.src = src; s.onload = res; s.onerror = () => { s.remove(); rej(new Error("load")); }; document.head.appendChild(s); });
   }
   let pdfUrl = null, pdfFile = null;
   function resetPdf() { $("rep-pdf-ready").hidden = true; $("rep-pdf").textContent = tr("Save as PDF"); pdfFile = null; if (pdfUrl) { URL.revokeObjectURL(pdfUrl); pdfUrl = null; } $("rep-err").textContent = ""; }
@@ -2054,7 +2120,7 @@ textarea:focus { border-color: var(--accent); }
   document.querySelectorAll("[data-freq]").forEach(b => b.addEventListener("click", () => setFreq(b.dataset.freq)));
 
   function openSheet(id) { closeDrawer(); $("scrim").hidden = false; $(id).hidden = false; }
-  function closeSheets() { $("scrim").hidden = true; ["entry-sheet", "settings-sheet", "jar-sheet", "rec-sheet", "limit-sheet", "ap-sheet"].forEach(id => $(id).hidden = true); }
+  function closeSheets() { $("scrim").hidden = true; ["entry-sheet", "settings-sheet", "jar-sheet", "rec-sheet", "limit-sheet", "ap-sheet", "st-sheet"].forEach(id => $(id).hidden = true); }
   function openDrawer() { renderDrawer(); $("drawer-scrim").hidden = false; $("drawer").hidden = false; }
   function closeDrawer() { $("drawer-scrim").hidden = true; $("drawer").hidden = true; }
   $("open-menu").addEventListener("click", openDrawer);
@@ -2328,6 +2394,163 @@ textarea:focus { border-color: var(--accent); }
     if (state.current !== id) goTo(id); else render();
     setStatus(t("Added {0} Apple Pay purchases.", pick.length));
     if (jar && jar.kind === "budget") requestAnimationFrame(flare);
+  });
+
+  // ---- Card statement upload (v12): reading and matching live in lib/statement.js ----
+  const ST_KEY = "savings-jar-statement";
+  let stRows = [], stGone = [], stRun = 0;
+  const stStore = () => { try { const d = JSON.parse(localStorage.getItem(ST_KEY) || "{}"); return { seen: Array.isArray(d.seen) ? d.seen : [], last: d.last || null }; } catch (e) { return { seen: [], last: null }; } };
+  function stSave(d) { d.seen = [...new Set(d.seen)].slice(-5000); try { localStorage.setItem(ST_KEY, JSON.stringify(d)); } catch (e) {} }
+  // Real spending and refunds in every jar. Moves between jars and budget top-ups aren't card purchases.
+  function stEntries() {
+    const list = state.entries.slice();
+    for (const j of state.jars) for (const e of j.entries) if (e.type === "out" || (j.kind !== "budget" && !e.fromMain)) list.push(e);
+    return list;
+  }
+  function stLearned(note) { // the category you last picked yourself, or kept, for this shop
+    const n = norm(note);
+    const prev = n && stEntries().filter(e => e.type === "out" && e.cat && norm(e.note) === n).sort((a, b) => (b.at || 0) - (a.at || 0))[0];
+    return prev ? prev.cat : "";
+  }
+  function stReset() {
+    stRows = []; stGone = []; stRun++;
+    ["st-list", "st-have", "st-gone", "st-jar-field", "st-save", "st-bill"].forEach(id => $(id).hidden = true);
+    $("st-err").textContent = ""; $("st-file").value = "";
+    $("st-pick").firstChild.textContent = tr("Choose the Excel file"); $("st-pick").className = "primary in st-pick";
+  }
+  function stUndoButton() {
+    const last = stStore().last, b = $("st-undo"), n = last ? stEntries().filter(e => e.batch === last.id).length : 0;
+    b.hidden = !n; b.dataset.armed = "";
+    if (n) b.textContent = t("Undo last upload ({0} added {1})", n, prettyDate(last.date));
+  }
+  function stRow(r) {
+    const li = h("li", { class: r.on ? "" : "off" }), cb = h("input", { type: "checkbox" }); cb.checked = r.on;
+    cb.addEventListener("change", () => { r.on = cb.checked; li.className = r.on ? "" : "off"; stCount(); });
+    const sub = [prettyDate(r.date)];
+    if (r.inst) sub.push(t("payment {0} of {1}", r.inst[0], r.inst[1]));
+    if (r.type === "in") sub.push(tr("refund"));
+    if (r.pend) sub.push(tr("waiting for approval"));
+    const m = r.match, as = m && [m.note || (CAT[m.cat] ? catName(CAT[m.cat]) : tr("Expense")), fmt(m.amount), prettyDate(m.date)];
+    const foreign = r.cur !== state.currency;
+    const money = foreign ? iso2((r.amount / 100).toFixed(2) + " " + (SYM[r.cur] || r.cur)) : fmt(r.amount, true);
+    li.append(h("label", { class: "row" }, cb,
+      h("span", { class: "what" }, h("span", { text: r.merchant || tr("No shop name yet") }), h("span", { class: "when", text: sub.join(" · ") }),
+        r.state === "have" ? h("span", { class: "when", text: t("In the app as {0}, {1}, {2}", ...as) }) : null,
+        r.state === "maybe" ? h("span", { class: "warn", text: t("Might already be in the app as {0}, {1}, {2}. Tick to add it anyway.", ...as) }) : null,
+        r.state === "skipped" ? h("span", { class: "warn", text: tr("You left this out or deleted it before.") }) : null,
+        foreign ? h("span", { class: "warn", text: t("Different currency ({0}). Check the amount before adding.", r.cur) }) : null),
+      h("span", { class: "amt num " + r.type, text: (r.type === "out" ? "−" : "+") + money })));
+    if (r.type === "out") {
+      const sel = h("select", { class: "st-cat", "aria-label": tr("Category") });
+      const paint = () => { fillCatSelect(sel, "out", r.cat, true); sel.options[0].textContent = tr("Pick a category"); sel.classList.toggle("todo", !r.cat); };
+      r.paint = paint; paint();
+      sel.addEventListener("change", () => {
+        r.cat = sel.value; paint();
+        // Same shop, same category, except money sent to people.
+        if (r.merchant && !CardStatement.isTransfer(r)) stRows.forEach(x => { if (x !== r && x.type === "out" && norm(x.merchant) === norm(r.merchant)) { x.cat = r.cat; x.paint(); } });
+      });
+      li.append(sel);
+    }
+    return li;
+  }
+  function stCount() {
+    const n = stRows.filter(r => r.on).length, gone = stGone.some(g => g.on);
+    $("st-save").textContent = n ? t("Add {0} from the statement", n) : tr(gone ? "Update the app" : "Done");
+    $("st-jar-field").hidden = !n;
+  }
+  function stShow() {
+    const entries = stEntries();
+    stGone = CardStatement.compare(stRows, entries, new Set(stStore().seen), state.currency).map(e => ({ e, on: false }));
+    for (const r of stRows) {
+      r.on = r.state === "new" && r.cur === state.currency;
+      r.cat = CardStatement.category(r, stLearned(r.merchant)) || (r.type === "out" && r.merchant && !CardStatement.isTransfer(r) ? guessCat(r.merchant, "out") : "");
+    }
+    stRows.sort((a, b) => b.date.localeCompare(a.date));
+    const have = stRows.filter(r => r.state === "have"), rest = stRows.filter(r => r.state !== "have"), dates = stRows.map(r => r.date).sort();
+    $("st-msg").textContent = t("{0} on the statement, {1} to {2}: {3} to add, {4} already in the app.", stRows.length, prettyDate(dates[0]), prettyDate(dates[dates.length - 1]), rest.filter(r => r.on).length, have.length);
+    $("st-list").replaceChildren(...rest.map(stRow)); $("st-list").hidden = !rest.length;
+    $("st-have-sum").textContent = t("Already in the app ({0})", have.length); $("st-have-list").replaceChildren(...have.map(stRow)); $("st-have").hidden = !have.length; $("st-have").open = false;
+    $("st-gone-sum").textContent = t("Waiting purchases not in this file ({0})", stGone.length); $("st-gone").hidden = !stGone.length; $("st-gone").open = false;
+    $("st-gone-list").replaceChildren(...stGone.map(g => {
+      const cb = h("input", { type: "checkbox" }); cb.addEventListener("change", () => { g.on = cb.checked; stCount(); });
+      return h("li", {}, h("label", { class: "row" }, cb, h("span", { class: "what" }, h("span", { text: g.e.note || tr("No shop name yet") }), h("span", { class: "when", text: prettyDate(g.e.date) })), h("span", { class: "amt num out", text: "−" + fmt(g.e.amount, true) })));
+    }));
+    const bill = CardStatement.cardBills(entries, stRows)[0];
+    $("st-bill").hidden = !bill;
+    if (bill) $("st-bill").textContent = t("You also have {0} for {1} on {2}. If that's your card bill, delete it, or these purchases will count twice.", bill.note, fmt(bill.amount), prettyDate(bill.date));
+    const sel = $("st-jar"), auto = state.jars.some(j => j.kind === "budget" && j.cat); sel.replaceChildren();
+    if (auto) sel.append(h("option", { value: "auto", text: tr("My budgets, by category (the rest to the main jar)") }));
+    sel.append(h("option", { value: "main", text: tr("Main jar") }));
+    for (const j of state.jars) sel.append(h("option", { value: j.id, text: j.name }));
+    sel.value = auto ? "auto" : "main";
+    $("st-pick").firstChild.textContent = tr("Choose another file"); $("st-pick").className = "pill st-pick";
+    $("st-help").hidden = true; $("st-undo").hidden = true; $("st-save").hidden = false;
+    stCount();
+  }
+  async function stRead(files) {
+    stReset(); const run = stRun;
+    $("st-msg").textContent = tr("Reading the file…");
+    try {
+      const v = "?v=" + APP_VERSION;
+      if (!window.fflate) await loadScript("lib/fflate.js" + v);
+      if (!window.CardStatement) await loadScript("lib/statement.js" + v);
+      if (!window.fflate || !window.CardStatement) throw new Error("load");
+    } catch (e) { if (run === stRun) $("st-msg").textContent = tr("Couldn't open the reader. Check your connection and try again."); return; }
+    const byKey = new Map();
+    for (const f of files) {
+      // Two months can hold the same waiting purchase, so a repeat across files counts once.
+      try { for (const r of CardStatement.parse(new Uint8Array(await f.arrayBuffer()), today())) if (!byKey.has(r.key) || byKey.get(r.key).pend) byKey.set(r.key, r); } catch (e) {}
+    }
+    if (run !== stRun) return;
+    stRows = [...byKey.values()].filter(r => r.amount <= MAX);
+    if (!stRows.length) { stReset(); $("st-msg").textContent = ""; $("st-err").textContent = tr("I couldn't find purchases in this file. Use the Excel (.xlsx) file from Max, not a PDF or a picture."); return; }
+    stShow();
+  }
+  $("st-open").addEventListener("click", () => {
+    stReset(); $("st-help").hidden = false; $("st-help").open = false; stUndoButton();
+    $("st-msg").textContent = tr("Pick the Excel file from your card company. It's read on this phone and isn't sent anywhere.");
+    openSheet("st-sheet");
+  });
+  $("st-file").addEventListener("change", (ev) => { const files = Array.from(ev.target.files || []); if (files.length) stRead(files); });
+  $("st-sheet").addEventListener("submit", (ev) => {
+    ev.preventDefault();
+    if (!stRows.length) return;
+    const before = JSON.stringify([state.entries, state.jars]);
+    const pick = stRows.filter(r => r.on), where = $("st-jar").value, now = Date.now(), batch = "b" + newId(), store = stStore();
+    // What was already here stays as it is. It only gets tied to its statement line, plus a name or category if it had none.
+    for (const r of stRows) if (r.state === "have" && !r.on) {
+      const e = r.match; e.imp = r.key;
+      if (!e.note && r.merchant) e.note = r.merchant;
+      if (!e.cat && r.cat && r.type === "out") e.cat = r.cat;
+      if (r.pend) e.pend = true; else delete e.pend;
+    }
+    for (const g of stGone) if (g.on) { const f = findEntry(g.e.id); if (f) f.list.splice(f.i, 1); }
+    pick.forEach((r, k) => {
+      let jar = where === "main" ? null : where === "auto" ? state.jars.find(j => j.kind === "budget" && j.cat && j.cat === r.cat) || null : state.jars.find(j => j.id === where) || null;
+      if (r.type === "in" && jar && jar.kind === "budget") jar = null; // a refund is money back, not a budget top-up
+      const e = { id: newId(), type: r.type, amount: r.amount, note: r.merchant, cat: r.cat, date: r.date, at: now + k, via: "statement", imp: r.key, batch };
+      if (r.pend) e.pend = true;
+      if (where === "auto" && jar) e.inMain = true;
+      addEntry(e, jar);
+      e.fromMain = false;
+    });
+    try { localStorage.setItem(LS + "-test", JSON.stringify([state.entries, state.jars])); localStorage.removeItem(LS + "-test"); }
+    catch (e) { [state.entries, state.jars] = JSON.parse(before); $("st-err").textContent = tr("Phone storage is full, so nothing was added."); try { localStorage.removeItem(LS + "-test"); } catch (e2) {} return; }
+    store.seen.push(...stRows.map(r => r.key));
+    if (pick.length) store.last = { id: batch, date: today() };
+    stSave(store); saveLocal(); closeSheets();
+    if (pick.length && where !== "auto" && state.current !== where) goTo(where); else render();
+    setStatus(pick.length ? t("Statement added: {0} new.", pick.length) : tr("Everything matches the statement."));
+    stReset();
+  });
+  $("st-undo").addEventListener("click", () => {
+    const b = $("st-undo");
+    if (b.dataset.armed !== "1") { b.dataset.armed = "1"; b.textContent = tr("Tap again to remove them"); setTimeout(() => { if (b.dataset.armed) stUndoButton(); }, 3000); return; }
+    const store = stStore(), id = store.last && store.last.id, keys = new Set();
+    const keep = (e) => { if (e.batch !== id) return true; keys.add(e.imp); return false; };
+    if (id) { state.entries = state.entries.filter(keep); state.jars.forEach(j => { j.entries = j.entries.filter(keep); }); }
+    store.seen = store.seen.filter(k => !keys.has(k)); store.last = null;
+    stSave(store); saveLocal(); closeSheets(); render(); setStatus(tr("Last upload removed."));
   });
 
   // ---- static text: remember the English of every text node / label once, swap on language change ----
