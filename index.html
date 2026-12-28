@@ -186,7 +186,8 @@ header.top .brand { flex: 1; min-width: 0; overflow: hidden; text-overflow: elli
 .switch input:checked ~ .track { background: var(--accent); }
 .switch input:checked ~ .knob { transform: translateX(22px); }
 .switch input:focus-visible ~ .track { outline: 2px solid var(--accent); outline-offset: 2px; }
-.jar-tools { display: flex; justify-content: flex-end; }
+.jar-tools { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+.jar-tools .pill { min-height: 44px; }
 
 /* sidebar */
 .drawer-scrim { position: fixed; inset: 0; background: var(--scrim); z-index: 30; }
@@ -227,6 +228,8 @@ body[data-mode="budget"] { --accent: #b4540f; --accent-soft: #fbe7d3; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) body[data-mode="budget"] { --accent: #ffa45c; --accent-soft: #3a2615; } }
 :root[data-theme="dark"] body[data-mode="budget"] { --accent: #ffa45c; --accent-soft: #3a2615; }
 
+.fill-also { align-items: center; font-size: 0.9rem; color: var(--muted); }
+.fill-also .chip { min-height: 40px; }
 .spend-bar { height: 14px; margin: 4px 0; background: var(--warn-soft); }
 .spend-bar > i { background: var(--warn); }
 .spend-bar.spent > i { background: var(--expense); }
@@ -384,10 +387,10 @@ textarea:focus { border-color: var(--accent); }
 .st-all .what > span:first-child { font-weight: 600; }
 .st-cat.todo { border-color: var(--warn); }
 li.off .st-cat { display: none; }
-.fill-card select, #jar-cat, #sg-day, #entry-bud { padding-inline-end: 38px;
+.fill-card select, #jar-cat, #sg-day, #entry-bud, #mv-to { padding-inline-end: 38px;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23888' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E");
   background-repeat: no-repeat; background-position: right 16px center; background-size: 12px 8px; }
-[dir="rtl"] :is(.fill-card select, #jar-cat, #sg-day, #entry-bud) { background-position: left 16px center; }
+[dir="rtl"] :is(.fill-card select, #jar-cat, #sg-day, #entry-bud, #mv-to) { background-position: left 16px center; }
 #so-list, #so-sheet .st-all, .so-done { flex-shrink: 0; }
 #so-sheet .st-all { background: var(--bg); border: 1px solid var(--line); border-radius: 14px; }
 #so-sheet input[type="checkbox"] { width: 22px; height: 22px; flex: 0 0 auto; accent-color: var(--warn); margin: 0; }
@@ -458,7 +461,8 @@ body { background: var(--page); color: var(--on-page); }
 .app { --ink: var(--on-page); --muted: var(--on-page-soft); }
 .app :is(.hero, .goal-card, .link-card, .card, .stat, .rows, .empty, .fresh-card, .hist-sum, .seg, .icon-btn, .pill, select) { --ink: var(--card-ink); --muted: var(--card-muted); }
 .app :is(.hero, .goal-card, .link-card, .card, .stat, .rows, .hist-sum, .fresh-card) { color: var(--ink); }
-.sheet, .drawer { color: var(--ink); }
+.sheet, .drawer, #mv-done { color: var(--ink); }
+#mv-done { background: var(--surface); --ink: var(--card-ink); }
 .hero { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 18px; }
 .app .primary:not(.in):not(.out) { background: var(--on-page); color: #ffffff; }
 .app .err, .app .grp-head .tot span { color: var(--on-page); }
@@ -489,6 +493,7 @@ body { background: var(--page); color: var(--on-page); }
       <button type="button" class="pill" id="fresh-no">Keep my data</button>
     </div>
   </section>
+  <div class="so-done" id="mv-done" hidden role="status"><span id="mv-done-text"></span><button type="button" class="pill" id="mv-undo">Undo</button></div>
   <section class="fresh-card" id="bud-card" hidden>
     <b>Want help budgeting?</b>
     <p>Pick what to budget for, like groceries, home or recurring spending. Your purchases fill each budget by themselves.</p>
@@ -566,6 +571,7 @@ body { background: var(--page); color: var(--on-page); }
   <section class="link-card fill-card" id="fill-card" hidden>
     <label class="txt" for="fill-sel"><b>Fill automatically from</b><span id="fill-help"></span></label>
     <select id="fill-sel"></select>
+    <div class="chips fill-also" id="fill-also" hidden></div>
   </section>
 
   <section class="link-card" id="link-card" hidden>
@@ -602,7 +608,7 @@ body { background: var(--page); color: var(--on-page); }
     <div id="past-wrap"></div>
   </section>
 
-  <div class="jar-tools" id="jar-tools" hidden><button type="button" class="pill" id="edit-jar">Edit this jar</button></div>
+  <div class="jar-tools" id="jar-tools" hidden><button type="button" class="pill" id="mv-open">Move into another budget</button><button type="button" class="pill" id="edit-jar">Edit this jar</button></div>
   </div>
 
   <!-- ===== recurring ===== -->
@@ -843,6 +849,24 @@ body { background: var(--page); color: var(--on-page); }
   <button type="button" class="ghost" data-close>Close</button>
 </form>
 
+<form class="sheet" id="mv-sheet" hidden novalidate>
+  <div class="grab"></div>
+  <h3 id="mv-title"></h3>
+  <div class="field">
+    <label for="mv-to">Into</label>
+    <select id="mv-to"></select>
+  </div>
+  <div class="field">
+    <label for="mv-amt" id="mv-amt-label"></label>
+    <div class="money"><span class="cur-sym">$</span><input id="mv-amt" inputmode="decimal" autocomplete="off" class="num"></div>
+    <p class="hint num" id="mv-sum"></p>
+  </div>
+  <p class="hint" id="mv-info"></p>
+  <div class="err" id="mv-err"></div>
+  <button type="submit" class="primary out" id="mv-save"></button>
+  <button type="button" class="ghost" data-close>Cancel</button>
+</form>
+
 <form class="sheet" id="so-sheet" hidden novalidate>
   <div class="grab"></div>
   <h3>Not in a budget</h3>
@@ -994,7 +1018,7 @@ body { background: var(--page); color: var(--on-page); }
 <script>
 (function () {
   const LS = "savings-jar-v1";
-  const APP_VERSION = "22";
+  const APP_VERSION = "23";
   const state = { start: { amount: 0, at: 0, date: "" }, freshAsked: false, entries: [], jars: [], recurring: [], limits: {}, currency: "ILS", lang: "en", sound: true, current: "main", view: "jar", openRow: null, showAll: false, histShow: "all", histSort: "new", histMonth: false, histOpen: false, repMonth: "", repOpen: null };
   const SYM = { USD: "$", ILS: "₪" };
   const MAX = 100000000000;
@@ -1256,6 +1280,11 @@ body { background: var(--page); color: var(--on-page); }
     "You already have a budget for every subject.": "כבר יש לך תקציב לכל נושא.", "Pick what you want to keep an eye on. Your purchases fill each budget by themselves, and you can change any amount.": "בחר על מה לשים עין. הקניות ממלאות כל תקציב לבד, ואפשר לשנות כל סכום.",
     "Together {0} a month, out of about {1} you make.": "ביחד {0} בחודש, מתוך בערך {1} שאתה מרוויח.", "Together {0} a month.": "ביחד {0} בחודש.", "{0} of repeats shows in two budgets and is added once.": "{0} מההוצאות הקבועות מופיעים בשני תקציבים ונספרים פעם אחת.",
     "Set up {0} budgets": "יצירת {0} תקציבים", "Set up budget": "יצירת תקציב", "Pick at least one budget.": "בחר לפחות תקציב אחד.", "Enter an amount for {0}.": "הזן סכום עבור {0}.",
+    // v23: move one budget into another
+    "Move into another budget": "העברה לתקציב אחר", "Move {0}": "העברת {0}", "Into": "אל", "New amount for each month": "הסכום החדש לכל חודש", "New total to spend": "הסכום החדש להוצאה",
+    "{0} from {1} + {2} from {3}. Change it if you like.": "{0} מ{1} + {2} מ{3}. אפשר לשנות.", "This is what {0} has now. Change it if you like.": "זה הסכום שיש עכשיו ב{0}. אפשר לשנות.",
+    "{0} goes away. Its purchases move to {1}, and new ones go there too. Your balance doesn't change.": "התקציב {0} נעלם. הקניות שלו עוברות אל {1}, וגם החדשות ייכנסו לשם. היתרה שלך לא משתנה.",
+    "Move into {0}": "העברה אל {0}", "{0} is now part of {1}.": "{0} הוא עכשיו חלק מ{1}.", "Also fills from": "מתמלא גם מתוך", "Stop filling from {0}": "להפסיק למלא מתוך {0}",
     // v20: purchases that aren't in a budget
     "Not in a budget": "לא בתקציב", "Undo": "ביטול", "1 purchase isn't in a budget": "קנייה אחת לא בתקציב", "{0} purchases aren't in a budget": "{0} קניות לא בתקציב",
     "Automatic, by category": "אוטומטי, לפי קטגוריה", "Whatever isn't in another budget": "כל מה שלא בתקציב אחר", "Everything else": "כל השאר",
@@ -1336,7 +1365,8 @@ body { background: var(--page); color: var(--on-page); }
           fromMain: j.fromMain !== false, entries: Array.isArray(j.entries) ? j.entries.filter(validEntry) : [],
           kind: j.kind === "budget" ? "budget" : "save", reset: (j.reset >= 1 && j.reset <= 31) ? j.reset : 0,
           leftover: j.leftover !== false, cat: typeof j.cat === "string" ? j.cat : "",
-          rec: j.rec === true, rest: j.rest === true, autoFrom: /^\d{4}-\d\d-\d\d$/.test(j.autoFrom || "") ? j.autoFrom : ""
+          rec: j.rec === true, rest: j.rest === true, autoFrom: /^\d{4}-\d\d-\d\d$/.test(j.autoFrom || "") ? j.autoFrom : "",
+          also: Array.isArray(j.also) ? j.also.filter(x => x && typeof x.fill === "string" && x.fill && /^\d{4}-\d\d-\d\d$/.test(x.from || "")).map(x => ({ fill: x.fill, from: x.from })) : []
         }));
         // Each budget expense remembers if it also counts in the main jar (older ones follow the budget's switch).
         for (const j of state.jars) if (j.kind === "budget") for (const e of j.entries)
@@ -1362,7 +1392,9 @@ body { background: var(--page); color: var(--on-page); }
     state.jars.forEach(j => j.entries.forEach(e => { if (e.type === "out" || !e.fromMain) tag(e); }));
     state.autoCat = true; saveLocal();
   }
+  let mvLast = null; // the last budget move, undoable until anything else changes
   function saveLocal() {
+    mvLast = null;
     try { localStorage.setItem(LS, JSON.stringify({ autoCat: !!state.autoCat, start: state.start, freshAsked: state.freshAsked, budAsked: !!state.budAsked, lang: state.lang, currency: state.currency, sound: state.sound, entries: state.entries, jars: state.jars, recurring: state.recurring, limits: state.limits })); } catch (e) {}
   }
 
@@ -1381,10 +1413,14 @@ body { background: var(--page); color: var(--on-page); }
   // looks at them, so nothing is copied and nothing comes off the balance twice.
   const REC = "_rec", REST = "_rest";
   const fillOf = (j) => j.kind !== "budget" ? "" : j.rec ? REC : j.rest ? REST : j.cat;
+  // Everything a budget follows, each with the date it counts from: its own source, plus those of budgets moved into it (also).
+  const fillsOf = (j) => j.kind !== "budget" ? [] : (fillOf(j) ? [{ fill: fillOf(j), from: j.autoFrom }] : []).concat(j.also || []);
+  const catchesRest = (j) => fillsOf(j).some(x => x.fill === REST);
   const budgetById = (id) => id ? state.jars.find(j => j.id === id && j.kind === "budget") || null : null;
   function setFill(j, fill) {
     const changed = fillOf(j) !== fill || !j.autoFrom;
     j.rec = fill === REC; j.rest = fill === REST; j.cat = j.rec || j.rest ? "" : fill;
+    if (j.also) j.also = j.also.filter(x => x.fill !== fill);
     if (!fill) { j.autoFrom = ""; return; }
     // Count from the start of the current period, so a new budget doesn't invent results for earlier months.
     const from = j.reset ? periodOf(j.reset, today()).start : monthKey(today()) + "-01";
@@ -1398,14 +1434,14 @@ body { background: var(--page); color: var(--on-page); }
   }
   // In a budget of its own: logged there, put there by hand, or followed by one. "Everything else" doesn't count as one.
   const inBudget = (e, cat, home) => !!(home && home.kind === "budget") || !!budgetById(e.bud) ||
-    state.jars.some(j => { const f = fillOf(j); return !!f && f !== REST && fillsFrom(f, e, cat); });
+    state.jars.some(j => fillsOf(j).some(x => x.fill !== REST && fillsFrom(x.fill, e, cat)));
   function followed(j) {
     if (j.kind !== "budget") return [];
-    const fill = fillOf(j), list = [];
+    const fills = fillsOf(j), list = [];
     eachExpense((e, cat, home) => {
       if (home === j) return;
       const put = budgetById(e.bud);
-      const mine = put ? put === j : !!fill && e.date >= j.autoFrom && (fill === REST ? !inBudget(e, cat, home) : fillsFrom(fill, e, cat));
+      const mine = put ? put === j : fills.some(x => e.date >= x.from && (x.fill === REST ? !inBudget(e, cat, home) : fillsFrom(x.fill, e, cat)));
       if (mine) list.push({ ...e, cat, auto: true });
     });
     return list;
@@ -1561,17 +1597,24 @@ body { background: var(--page); color: var(--on-page); }
     $("goal-card").hidden = !jar || !!isBudget; // My money is only a balance; goals live in their own jars
     $("budget-card").hidden = !isBudget;
     // A budget that fills itself gets its spending from My money, so the "also count it there" default isn't needed.
-    $("link-card").hidden = !jar || !!(isBudget && fillOf(jar));
+    $("link-card").hidden = !jar || !!(isBudget && fillsOf(jar).length);
     $("fill-card").hidden = !isBudget;
     if (isBudget) {
       fillSourceSelect($("fill-sel"), fillOf(jar));
       $("fill-help").textContent = fillHelp(fillOf(jar), jar.reset ? "" : jar.autoFrom);
+      const also = jar.also || [];
+      $("fill-also").hidden = !also.length;
+      $("fill-also").replaceChildren(h("span", { text: tr("Also fills from") }), ...also.map(x => h("button", { type: "button", class: "chip", "aria-label": t("Stop filling from {0}", fillName(x.fill)), text: fillName(x.fill) + "  ✕",
+        onclick: () => { jar.also = jar.also.filter(y => y !== x); saveLocal(); render(); } })));
     }
     renderBudCard(jar);
-    const loose = !jar || fillOf(jar) === REST ? unsorted().length : 0; // with an "Everything else" budget, sorting lives there
-    $("so-open").hidden = !loose || (!jar && (!state.jars.some(j => j.kind === "budget") || state.jars.some(j => fillOf(j) === REST)));
+    const loose = !jar || catchesRest(jar) ? unsorted().length : 0; // with an "Everything else" budget, sorting lives there
+    $("so-open").hidden = !loose || (!jar && (!state.jars.some(j => j.kind === "budget") || state.jars.some(catchesRest)));
     $("so-open").textContent = loose === 1 ? tr("1 purchase isn't in a budget") : t("{0} purchases aren't in a budget", loose);
     $("jar-tools").hidden = !jar;
+    $("mv-open").hidden = !isBudget || state.jars.filter(j => j.kind === "budget").length < 2;
+    $("mv-done").hidden = !(mvLast && jar && mvLast.to === jar.id);
+    if (mvLast) $("mv-done-text").textContent = t("{0} is now part of {1}.", mvLast.from, jar ? jar.name : "");
     $("edit-jar").textContent = tr(isBudget ? "Edit this budget" : "Edit this jar");
     if (jar) {
       $("from-main").checked = jar.fromMain;
@@ -1729,7 +1772,7 @@ body { background: var(--page); color: var(--on-page); }
     if (!rows.length) {
       $("count").textContent = "";
       wrap.appendChild(h("div", { class: "empty", text: tr(jar
-        ? (budget && fillOf(jar) ? "Nothing here yet. Purchases that belong here show up by themselves." : budget ? "Nothing spent yet. Tap Log spending each time you pay, and the bar fills up." : jar.reset ? "Empty for this month. Tap Add money to fill it." : "This jar is empty. Tap Add money to put something in it.")
+        ? (budget && fillsOf(jar).length ? "Nothing here yet. Purchases that belong here show up by themselves." : budget ? "Nothing spent yet. Tap Log spending each time you pay, and the bar fills up." : jar.reset ? "Empty for this month. Tap Add money to fill it." : "This jar is empty. Tap Add money to put something in it.")
         : "Nothing here yet. Tap Add income when you get paid and Add expense when you spend, and your total updates right away.") }));
       return;
     }
@@ -2389,7 +2432,7 @@ body { background: var(--page); color: var(--on-page); }
   document.querySelectorAll("[data-freq]").forEach(b => b.addEventListener("click", () => setFreq(b.dataset.freq)));
 
   function openSheet(id) { closeDrawer(); $("scrim").hidden = false; $(id).hidden = false; }
-  function closeSheets() { $("scrim").hidden = true; ["entry-sheet", "settings-sheet", "jar-sheet", "rec-sheet", "limit-sheet", "ap-sheet", "st-sheet", "imp-sheet", "worth-sheet", "sg-sheet", "so-sheet"].forEach(id => $(id).hidden = true); }
+  function closeSheets() { $("scrim").hidden = true; ["entry-sheet", "settings-sheet", "jar-sheet", "rec-sheet", "limit-sheet", "ap-sheet", "st-sheet", "imp-sheet", "worth-sheet", "sg-sheet", "so-sheet", "mv-sheet"].forEach(id => $(id).hidden = true); }
   function openDrawer() { renderDrawer(); $("drawer-scrim").hidden = false; $("drawer").hidden = false; }
   function closeDrawer() { $("drawer-scrim").hidden = true; $("drawer").hidden = true; }
   $("open-menu").addEventListener("click", openDrawer);
@@ -2542,6 +2585,8 @@ openSheet("settings-sheet");
     sel.options[0].after(h("option", { value: REC, text: "🔁 " + tr("My recurring spending") }), h("option", { value: REST, text: "🧺 " + tr("Whatever isn't in another budget") }));
     sel.value = value || "";
   }
+  const fillIcon = (f) => f === REC ? "🔁 " : f === REST ? "🧺 " : CAT[f] ? CAT[f].ic + " " : "";
+  const fillName = (f) => fillIcon(f) + (f === REC ? tr("Recurring spending") : f === REST ? tr("Everything else") : catName(CAT[f]));
   function fillHelp(fill, since) {
     const base = tr(!fill ? "Pick a category and its purchases count here by themselves."
       : fill === REC ? "Everything set to repeat under Recurring counts here by itself."
@@ -2569,12 +2614,12 @@ openSheet("settings-sheet");
   const recMonthly = (type, cat) => state.recurring.filter(r => !r.paused && r.type === type && (!cat || r.cat === cat)).reduce((s, r) => s + monthlyEq(r), 0);
   const roundUp = (c) => { const step = c >= 20000 ? 5000 : 1000; return Math.ceil(c / step) * step; };
   function suggestions() {
-    const ex = allExpenses(), budgets = state.jars.filter(j => j.kind === "budget"), taken = new Set(budgets.map(fillOf));
+    const ex = allExpenses(), budgets = state.jars.filter(j => j.kind === "budget"), taken = new Set(budgets.flatMap(j => fillsOf(j).map(x => x.fill)));
     const spent = {}; for (const e of ex) if (CAT[e.cat]) spent[e.cat] = true;
     const subjects = SUBJECTS.concat(CATS.filter(c => spent[c.id] && !SUBJECTS.some(s => s[0] === c.id)).map(c => [c.id, c.name]), [[REST, "Everything else"]]);
     return subjects.filter(([fill]) => !taken.has(fill)).map(([fill, label]) => {
       const c = CAT[fill], name = c && c.name === label ? catName(c) : tr(label);
-      const old = budgets.find(j => !fillOf(j) && guessFill(j.name) === fill) || null; // made earlier, not linked yet
+      const old = budgets.find(j => !fillsOf(j).length && guessFill(j.name) === fill) || null; // made earlier, not linked yet
       let cost, why;
       if (fill === REC) { cost = recMonthly("out"); why = cost ? t("Your recurring items come to {0} a month.", fmt0(cost)) : tr("Rent, phone, subscriptions. Add them under Recurring."); }
       else if (fill === REST) { cost = usual(ex.filter(e => !CAT[e.cat] && !e.recId && !budgetById(e.bud)), ex).sum; why = tr("Catches purchases that no other budget covers."); }
@@ -2634,6 +2679,57 @@ openSheet("settings-sheet");
     state.budAsked = true; saveLocal(); closeSheets();
     if (pick.length === 1) goTo(j.id); else { goTo("main"); openDrawer(); }
   });
+  // ---- move one budget into another (v23) ----
+  let mvFrom = null;
+  const mvTarget = () => budgetById($("mv-to").value);
+  function mvSync() {
+    const a = mvFrom, b = mvTarget(); if (!a || !b) return;
+    const same = !!a.reset === !!b.reset; // a monthly amount and a one-time amount don't add up
+    $("mv-amt").value = ((same ? Math.min(MAX, a.goal + b.goal) : b.goal) / 100).toLocaleString("en-US", { maximumFractionDigits: 2 });
+    $("mv-amt-label").textContent = tr(b.reset ? "New amount for each month" : "New total to spend");
+    $("mv-sum").textContent = same ? t("{0} from {1} + {2} from {3}. Change it if you like.", fmt0(b.goal), b.name, fmt0(a.goal), a.name) : t("This is what {0} has now. Change it if you like.", b.name);
+    $("mv-info").textContent = t("{0} goes away. Its purchases move to {1}, and new ones go there too. Your balance doesn't change.", a.name, b.name);
+    $("mv-save").textContent = t("Move into {0}", b.name); $("mv-err").textContent = "";
+  }
+  $("mv-to").addEventListener("change", mvSync);
+  $("mv-open").addEventListener("click", () => {
+    mvFrom = curJar(); if (!mvFrom || mvFrom.kind !== "budget") return;
+    $("mv-title").textContent = t("Move {0}", mvFrom.name);
+    $("mv-to").replaceChildren(...state.jars.filter(j => j.kind === "budget" && j !== mvFrom).map(j => h("option", { value: j.id, text: fillIcon(fillOf(j)) + j.name })));
+    mvSync(); openSheet("mv-sheet");
+  });
+  function mergeBudget(a, b, goal) {
+    for (const e of a.entries) {
+      if (e.type === "out") { if (typeof e.inMain !== "boolean") e.inMain = a.fromMain; if (!e.cat && a.cat) e.cat = a.cat; }
+      b.entries.push(e);
+    }
+    const swap = (e) => { if (e.bud === a.id) e.bud = b.id; };
+    state.entries.forEach(swap); state.jars.forEach(j => j.entries.forEach(swap));
+    state.recurring.forEach(r => { swap(r); if (r.jar === a.id) { r.jar = b.id; if (typeof r.inMain !== "boolean") r.inMain = a.fromMain; } });
+    // What the old budget followed, the new one follows from the same date on.
+    b.also = b.also || [];
+    for (const x of fillsOf(a)) {
+      const has = fillsOf(b).find(y => y.fill === x.fill);
+      if (!has) b.also.push({ fill: x.fill, from: x.from });
+      else if (x.from < has.from) { if (fillOf(b) === x.fill) b.autoFrom = x.from; else has.from = x.from; }
+    }
+    b.goal = goal; state.jars = state.jars.filter(j => j !== a);
+  }
+  $("mv-sheet").addEventListener("submit", (ev) => {
+    ev.preventDefault();
+    const a = mvFrom, b = mvTarget(), goal = parseMoney($("mv-amt").value);
+    if (!a || !b || !state.jars.includes(a)) { closeSheets(); return; }
+    if (!(goal > 0) || goal > MAX) { $("mv-err").textContent = t("Enter an amount above {0}0, like 2000.", SYM[state.currency]); return; }
+    const snap = JSON.stringify([state.entries, state.jars, state.recurring]);
+    mergeBudget(a, b, goal); mvFrom = null; saveLocal();
+    mvLast = { snap, to: b.id, from: a.name, id: a.id };
+    closeSheets(); goTo(b.id);
+  });
+  $("mv-undo").addEventListener("click", () => {
+    if (!mvLast) return; const { snap, id } = mvLast;
+    [state.entries, state.jars, state.recurring] = JSON.parse(snap); saveLocal(); goTo(id);
+  });
+
   // ---- purchases that aren't in a budget (v20) ----
   let soGroups = [], soLast = null;
   function putIn(e, id) {
@@ -2674,9 +2770,9 @@ openSheet("settings-sheet");
     $("so-all").checked = on > 0 && on === soGroups.length; $("so-all").indeterminate = on > 0 && on < soGroups.length;
     $("so-bar-title").textContent = !ids.length ? tr("Tick a purchase first") : ids.length === 1 ? tr("Put 1 purchase in") : t("Put {0} purchases in", ids.length);
     const chip = (text, fn) => { const b = h("button", { type: "button", class: "chip", text, onclick: fn }); b.disabled = !ids.length; return b; };
-    const buds = state.jars.filter(j => j.kind === "budget"), icon = (j) => { const f = fillOf(j); return f === REC ? "🔁 " : f === REST ? "🧺 " : CAT[f] ? CAT[f].ic + " " : ""; };
+    const buds = state.jars.filter(j => j.kind === "budget"), icon = (j) => fillIcon(fillOf(j));
     $("so-chips").replaceChildren(...buds.map(j => chip(icon(j) + j.name, () => sortInto(soPicked(), j))),
-      buds.some(j => fillOf(j) === REST) ? "" : chip("🧺 " + tr("Everything else"), () => soNew(true)),
+      buds.some(catchesRest) ? "" : chip("🧺 " + tr("Everything else"), () => soNew(true)),
       chip("+ " + tr("New budget"), () => soNew(false)));
   }
   function soNew(rest) {
@@ -2707,7 +2803,7 @@ openSheet("settings-sheet");
   $("so-menu").addEventListener("click", openSort);
 
   function renderBudCard(jar) {
-    $("bud-card").hidden = !!jar || !$("fresh-card").hidden || !!state.budAsked || state.jars.some(fillOf);
+    $("bud-card").hidden = !!jar || !$("fresh-card").hidden || !!state.budAsked || state.jars.some(j => fillsOf(j).length);
   }
   $("bud-go").addEventListener("click", openSuggest);
   $("bud-no").addEventListener("click", () => { state.budAsked = true; saveLocal(); render(); });
