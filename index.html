@@ -408,6 +408,8 @@ li.off .st-cat { display: none; }
 .rq .yn { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 0 16px 14px; }
 .yn .pill { min-height: 44px; }
 .yn .pill.yes { background: var(--accent); border-color: var(--accent); color: #fff; }
+.er-card { display: flex; flex-direction: column; gap: 8px; }
+.er-card .link-card { padding: 12px 14px; }
 .rq-add { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
 #rn-list .pill { min-height: 44px; flex: 0 0 auto; }
 .sg-row { display: flex; align-items: center; gap: 8px; padding-inline-end: 14px; }
@@ -724,6 +726,20 @@ body { background: var(--page); color: var(--on-page); }
     <label for="note">What was it? (optional)</label>
     <input type="text" id="note" maxlength="60" placeholder="Paycheck, groceries, gas…" autocomplete="off">
   </div>
+  <section class="er-card" id="er-card" hidden>
+    <div class="link-card">
+      <div class="txt"><b>Is this recurring?</b><span id="er-help" aria-live="polite"></span></div>
+      <label class="switch" aria-label="Is this recurring?">
+        <input type="checkbox" role="switch" id="er-on">
+        <span class="track"></span><span class="knob"></span>
+      </label>
+    </div>
+    <div class="seg three" role="group" aria-label="Repeats" id="er-freq" hidden>
+      <button type="button" class="neutral" data-er="week">Weekly</button>
+      <button type="button" class="neutral" data-er="month">Monthly</button>
+      <button type="button" class="neutral" data-er="year">Yearly</button>
+    </div>
+  </section>
   <details class="more" id="entry-more">
   <summary><span id="entry-sum"></span></summary>
   <div class="more-body">
@@ -1037,7 +1053,7 @@ body { background: var(--page); color: var(--on-page); }
 <script>
 (function () {
   const LS = "savings-jar-v1";
-  const APP_VERSION = "24";
+  const APP_VERSION = "25";
   const state = { start: { amount: 0, at: 0, date: "" }, freshAsked: false, entries: [], jars: [], recurring: [], recAsk: [], recNo: [], limits: {}, currency: "ILS", lang: "en", sound: true, current: "main", view: "jar", openRow: null, showAll: false, histShow: "all", histSort: "new", histMonth: false, histOpen: false, repMonth: "", repOpen: null };
   const SYM = { USD: "$", ILS: "₪" };
   const MAX = 100000000000;
@@ -1311,6 +1327,9 @@ body { background: var(--page); color: var(--on-page); }
     "Tick purchases, then tap the budget they belong to. New ones from the same shop follow by themselves.": "סמן קניות ואז לחץ על התקציב המתאים. קניות חדשות מאותו בית עסק ייכנסו לשם לבד.",
     "Every purchase is in a budget.": "כל הקניות נמצאות בתקציב.", "{0} purchases": "{0} קניות", "1 purchase is now in {0}.": "קנייה אחת נמצאת עכשיו ב{0}.", "{0} purchases are now in {1}.": "{0} קניות נמצאות עכשיו ב{1}.",
     "Tick a purchase first": "קודם מסמנים קנייה", "Put 1 purchase in": "להכניס קנייה אחת ל:", "Put {0} purchases in": "להכניס {0} קניות ל:",
+    "It stops repeating when you save. Past entries stay.": "זה יפסיק לחזור אחרי השמירה. רישומים קודמים נשארים.",
+    "This might be recurring. Turn it on if it is.": "ייתכן שזה תשלום קבוע. אם כן, הפעל.",
+    "No, this happened once.": "לא, זה קרה פעם אחת.",
     // v24: recurring found in the statement
     "Find recurring in my Excel": "למצוא קבועים באקסל שלי",
     "Add expense myself": "הוספת הוצאה ידנית",
@@ -2073,13 +2092,39 @@ body { background: var(--page); color: var(--on-page); }
   // Already on the list, also when it was typed in by hand under another name.
   const recCovers = (r, c) => r.type === "out" && (r.key === c.key || (!!r.shop && r.shop === c.shop && !r.bought && !c.bought && !c.one) ||
     (!r.shop && spread(r.amount, c.amount) <= (recWords(r.note).some(w => recWords(c.shop + " " + c.name).includes(w)) ? 0.5 : 0.005)));
+  function skipPast(r) { for (let k = 0; k < 2000; k++) { const d = occ(r, k); if (d > today()) break; r.last = d; } return r; }
+  const splitOf = (e) => Number(impPart(e, 5)) ? impPart(e, 1) : ""; // the day a purchase in payments was bought
+  const instEnd = (e) => Array.isArray(e.inst) && splitOf(e) ? addMonths(splitOf(e), e.inst[1] - 1, Number(splitOf(e).slice(8))) : "";
+  // The person marked an entry as recurring. Card purchases keep matching their shop on later statements.
+  function recFromEntry(e, jar, freq, shop) {
+    const c = { shop, name: e.note, amount: e.amount, date: e.date, cat: e.cat || (jar && jar.cat) || "", jar: jar ? jar.id : "main", freq };
+    if (e.bud) c.bud = e.bud; if (typeof e.inMain === "boolean") c.inMain = e.inMain;
+    const known = shop && !isSend(shop), bought = splitOf(e);
+    if (known && e.type === "out") for (const k of ["recAsk", "recNo"]) state[k] = state[k].filter(o => !(o.shop === shop && (!o.one || o.amount === e.amount) && (o.bought || "") === bought));
+    delete e.rep;
+    if (known && e.type === "out" && (e.via === "statement" || e.imp)) {
+      if (bought) { c.bought = bought; c.end = instEnd(e); } else if (MIXED_SHOP.test(shop)) c.one = true;
+      c.key = shop + (bought ? "|split|" + bought : c.one ? "|" + e.amount : "");
+      e.recId = makeRec(c).id; return;
+    }
+    const r = skipPast({ id: "r" + newId(), type: e.type, amount: e.amount, note: e.note, cat: c.cat, freq, anchor: e.date, last: "", jar: c.jar });
+    if (c.bud) r.bud = c.bud; if (c.inMain !== undefined) r.inMain = c.inMain;
+    state.recurring.push(r); e.recId = r.id;
+  }
+  function stopFromEntry(r, e) {
+    if (r.shop) { notRecurring(r); return; }
+    state.recurring = state.recurring.filter(x => x.id !== r.id);
+    for (const l of [state.entries].concat(state.jars.map(j => j.entries))) for (const x of l) if (x.recId === r.id) { delete x.recId; if (x !== e) x.rep = true; }
+    const shop = norm(e.note);
+    if (e.type === "out" && shop && !isSend(shop)) state.recNo.push({ key: shop, shop, name: e.note, amount: r.amount, date: e.date, cat: r.cat, jar: r.jar, freq: r.freq });
+  }
   function makeRec(c, batch) {
-    const r = { id: "r" + newId(), type: "out", amount: c.amount, note: c.name, cat: c.cat, freq: "month", anchor: c.date, last: "", jar: state.jars.some(j => j.id === c.jar) ? c.jar : "main", shop: c.shop, key: c.key, seen: c.date };
+    const r = { id: "r" + newId(), type: "out", amount: c.amount, note: c.name, cat: c.cat, freq: c.freq || "month", anchor: c.date, last: "", jar: state.jars.some(j => j.id === c.jar) ? c.jar : "main", shop: c.shop, key: c.key, seen: c.date };
     if (c.one) r.one = true; if (c.bud) r.bud = c.bud; if (typeof c.inMain === "boolean") r.inMain = c.inMain;
     if (c.bought) { r.bought = c.bought; r.end = c.end; }
     if (batch) r.batch = batch;
     // Only future dates get added. A charge that's due but missing comes in with the next file.
-    for (let k = 0; k < 2000; k++) { const d = occ(r, k); if (d > today()) break; r.last = d; }
+    skipPast(r);
     state.recurring.push(r);
     eachRaw(e => { if (!e.recId && recFits(r, e)) { e.recId = r.id; delete e.rep; } });
     return r;
@@ -2119,7 +2164,7 @@ body { background: var(--page); color: var(--on-page); }
   function notRecurring(r) {
     state.recurring = state.recurring.filter(x => x.id !== r.id);
     eachRaw(e => { if (e.recId === r.id) { delete e.recId; } });
-    const c = { key: r.key, shop: r.shop, name: r.note, amount: r.amount, date: r.seen || r.anchor, cat: r.cat, jar: r.jar };
+    const c = { key: r.key, shop: r.shop, name: r.note, amount: r.amount, date: r.seen || r.anchor, cat: r.cat, jar: r.jar, freq: r.freq };
     for (const k of ["one", "bud", "inMain", "bought", "end"]) if (r[k] !== undefined) c[k] = r[k];
     state.recNo.push(c);
   }
@@ -2594,16 +2639,43 @@ body { background: var(--page); color: var(--on-page); }
     $("entry-delete").hidden = !existing;
     $("entry-delete").textContent = tr("Delete this entry");
     const rec = existing && existing.recId ? state.recurring.find(r => r.id === existing.recId) : null;
-    $("repeat-field").hidden = !!rec;
+    $("repeat-field").hidden = !!existing; $("er-card").hidden = !existing;
+    entryRec = rec || null; erFreq = rec ? rec.freq : "month"; $("er-on").checked = !!rec;
     $("entry-bud").replaceChildren(h("option", { value: "", text: tr("Automatic, by category") }),
       ...state.jars.filter(j => j.kind === "budget").map(j => h("option", { value: j.id, text: j.name })));
     const put = existing && budgetById(existing.bud); $("entry-bud").value = put ? put.id : "";
     setFreq(freq || "");
     setType(t);
-    if (rec) { const hint = $("entry-hint"); hint.hidden = false; hint.textContent = window.__t("This repeats ({0}). Change or stop it under Recurring.", he() ? freqText(rec) : freqText(rec).toLowerCase()); }
-    openSheet("entry-sheet");
+    if (existing) erShow();
+    openSheet("entry-sheet"); $("entry-sheet").scrollTop = 0;
     if (!existing) setTimeout(() => $("amount").focus(), 60);
   }
+  // Recurring switch on an entry that's already logged (v25). Nothing changes until it's saved.
+  let entryRec = null, erFreq = "month";
+  function erShow() {
+    const on = $("er-on").checked, r = entryRec, e = editingEntry, date = $("date").value || e.date;
+    $("er-freq").hidden = !on || !!(e.inst || (r && r.end));
+    document.querySelectorAll("[data-er]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.er === erFreq)));
+    let text;
+    if (!on) {
+      const shop = norm(e.shop || e.note), asked = !r && shop && state.recAsk.some(c => c.shop === shop && (!c.one || c.amount === e.amount));
+      text = window.__t(r ? "It stops repeating when you save. Past entries stay." : asked ? "This might be recurring. Turn it on if it is." : "No, this happened once.");
+    } else {
+      const same = r && r.freq === erFreq, x = same ? r : skipPast({ freq: erFreq, anchor: date, last: "", end: instEnd(e) }), next = nextOcc(x);
+      text = freqText(x) + " · " + (!next ? window.__t("finished") : x.paused ? window.__t("paused") : window.__t("next {0}", prettyDate(next)));
+    }
+    $("er-help").textContent = text;
+  }
+  $("er-on").addEventListener("change", erShow);
+  $("date").addEventListener("change", () => { if (editingEntry) erShow(); });
+  document.querySelectorAll("[data-er]").forEach(b => b.addEventListener("click", () => { erFreq = b.dataset.er; erShow(); }));
+  function erSave(e, jar, wasShop) {
+    const on = $("er-on").checked, r = entryRec;
+    if (on && !r) recFromEntry(e, jar, erFreq, wasShop);
+    else if (!on && r) stopFromEntry(r, e);
+    else if (on && r.freq !== erFreq) { r.freq = erFreq; r.anchor = e.date; r.last = ""; skipPast(r); }
+  }
+
   $("note").addEventListener("input", () => { if (!catTouched && !editingEntry) { const jar = entryJar; const g = guessCat($("note").value, entryType); if (g || !(jar && jar.cat)) { entryCat = g || (entryType === "out" && jar && jar.cat ? jar.cat : ""); renderCats(); } } });
   document.querySelectorAll("[data-freq]").forEach(b => b.addEventListener("click", () => setFreq(b.dataset.freq)));
 
@@ -2631,10 +2703,11 @@ body { background: var(--page); color: var(--on-page); }
     const cat = $("cat-field").hidden ? "" : entryCat;
     const inMain = $("inmain-card").hidden ? undefined : $("entry-inmain").checked;
     if (editingEntry) {
-      const f = findEntry(editingEntry.id);
+      const f = findEntry(editingEntry.id), wasShop = f ? norm(f.list[f.i].shop || f.list[f.i].note) : "";
       if (f) Object.assign(f.list[f.i], { amount: c, note, date, cat }, inMain === undefined ? {} : { inMain });
       if (f && !$("bud-field").hidden && $("entry-bud").value !== (f.list[f.i].bud || "")) putIn(f.list[f.i], $("entry-bud").value);
       if (f && date >= state.start.date) delete f.list[f.i].early; // moved to after the starting balance, so it counts again
+      if (f) erSave(f.list[f.i], f.jar || null, wasShop);
       saveLocal(); closeSheets(); render(); return;
     }
     const type = entryType, jar = curJar(), bud = $("bud-field").hidden ? "" : $("entry-bud").value;
