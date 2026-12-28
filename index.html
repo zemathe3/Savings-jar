@@ -400,6 +400,12 @@ li.off .st-cat { display: none; }
 .so-bar .chips { max-height: 30vh; overflow-y: auto; }
 .so-bar .chip { min-height: 44px; padding: 8px 14px; font-size: 0.95rem; }
 .so-bar .chip:disabled { opacity: 0.45; }
+/* ---- v26: all budgets together ---- */
+#ab-list .meter i { background: var(--warn); }
+#ab-list .meter i.over { background: var(--expense); }
+#ab-list .l1 span:last-child { white-space: nowrap; }
+#ab-list .l2 .bad { color: var(--expense); font-weight: 600; }
+
 /* ---- v24: recurring found in the statement ---- */
 .rq { display: flex; flex-direction: column; gap: 10px; }
 .rq h3 { margin: 0; font-size: 1.05rem; }
@@ -408,6 +414,8 @@ li.off .st-cat { display: none; }
 .rq .yn { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 0 16px 14px; }
 .yn .pill { min-height: 44px; }
 .yn .pill.yes { background: var(--accent); border-color: var(--accent); color: #fff; }
+.er-card { display: flex; flex-direction: column; gap: 8px; }
+.er-card .link-card { padding: 12px 14px; }
 .rq-add { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
 #rn-list .pill { min-height: 44px; flex: 0 0 auto; }
 .sg-row { display: flex; align-items: center; gap: 8px; padding-inline-end: 14px; }
@@ -622,6 +630,26 @@ body { background: var(--page); color: var(--on-page); }
   <div class="jar-tools" id="jar-tools" hidden><button type="button" class="pill" id="mv-open">Move into another budget</button><button type="button" class="pill" id="edit-jar">Edit this jar</button></div>
   </div>
 
+  <!-- ===== all budgets together ===== -->
+  <div class="page" id="view-budgets" hidden>
+    <section class="hero">
+      <div class="label" id="ab-label"></div>
+      <div class="balance num" id="ab-left"></div>
+      <div class="sub num" id="ab-sub"></div>
+    </section>
+    <section class="goal-card">
+      <div class="goal-text">
+        <div class="pct num" id="ab-pct"></div>
+        <div class="bar spend-bar" id="ab-bar" aria-hidden="true"><i></i></div>
+        <div class="goal-line num" id="ab-line"></div>
+        <div class="left num" id="ab-reset"></div>
+      </div>
+    </section>
+    <ul class="rows" id="ab-list"></ul>
+    <p class="hint" id="ab-both" hidden></p>
+    <div id="ab-past"></div>
+  </div>
+
   <!-- ===== recurring ===== -->
   <div class="page" id="view-recurring" hidden>
     <h2 class="ttl">Recurring</h2>
@@ -724,6 +752,20 @@ body { background: var(--page); color: var(--on-page); }
     <label for="note">What was it? (optional)</label>
     <input type="text" id="note" maxlength="60" placeholder="Paycheck, groceries, gas…" autocomplete="off">
   </div>
+  <section class="er-card" id="er-card" hidden>
+    <div class="link-card">
+      <div class="txt"><b>Is this recurring?</b><span id="er-help" aria-live="polite"></span></div>
+      <label class="switch" aria-label="Is this recurring?">
+        <input type="checkbox" role="switch" id="er-on">
+        <span class="track"></span><span class="knob"></span>
+      </label>
+    </div>
+    <div class="seg three" role="group" aria-label="Repeats" id="er-freq" hidden>
+      <button type="button" class="neutral" data-er="week">Weekly</button>
+      <button type="button" class="neutral" data-er="month">Monthly</button>
+      <button type="button" class="neutral" data-er="year">Yearly</button>
+    </div>
+  </section>
   <details class="more" id="entry-more">
   <summary><span id="entry-sum"></span></summary>
   <div class="more-body">
@@ -1037,7 +1079,7 @@ body { background: var(--page); color: var(--on-page); }
 <script>
 (function () {
   const LS = "savings-jar-v1";
-  const APP_VERSION = "24";
+  const APP_VERSION = "26";
   const state = { start: { amount: 0, at: 0, date: "" }, freshAsked: false, entries: [], jars: [], recurring: [], recAsk: [], recNo: [], limits: {}, currency: "ILS", lang: "en", sound: true, current: "main", view: "jar", openRow: null, showAll: false, histShow: "all", histSort: "new", histMonth: false, histOpen: false, repMonth: "", repOpen: null };
   const SYM = { USD: "$", ILS: "₪" };
   const MAX = 100000000000;
@@ -1299,6 +1341,9 @@ body { background: var(--page); color: var(--on-page); }
     "You already have a budget for every subject.": "כבר יש לך תקציב לכל נושא.", "Pick what you want to keep an eye on. Your purchases fill each budget by themselves, and you can change any amount.": "בחר על מה לשים עין. הקניות ממלאות כל תקציב לבד, ואפשר לשנות כל סכום.",
     "Together {0} a month, out of about {1} you make.": "ביחד {0} בחודש, מתוך בערך {1} שאתה מרוויח.", "Together {0} a month.": "ביחד {0} בחודש.", "{0} of repeats shows in two budgets and is added once.": "{0} מההוצאות הקבועות מופיעים בשני תקציבים ונספרים פעם אחת.",
     "Set up {0} budgets": "יצירת {0} תקציבים", "Set up budget": "יצירת תקציב", "Pick at least one budget.": "בחר לפחות תקציב אחד.", "Enter an amount for {0}.": "הזן סכום עבור {0}.",
+    // v26: all budgets together
+    "All budgets": "כל התקציבים", "Left this month": "נשאר החודש", "Starts again {0}": "מתחיל מחדש ב־{0}", "{0} over": "חריגה של {0}",
+    "{0} was counted in more than one budget. The total counts it once.": "{0} נספרו ביותר מתקציב אחד. הסכום הכולל סופר אותם פעם אחת.",
     // v23: move one budget into another
     "Move into another budget": "העברה לתקציב אחר", "Move {0}": "העברת {0}", "Into": "אל", "New amount for each month": "הסכום החדש לכל חודש", "New total to spend": "הסכום החדש להוצאה",
     "{0} from {1} + {2} from {3}. Change it if you like.": "{0} מ{1} + {2} מ{3}. אפשר לשנות.", "This is what {0} has now. Change it if you like.": "זה הסכום שיש עכשיו ב{0}. אפשר לשנות.",
@@ -1311,6 +1356,9 @@ body { background: var(--page); color: var(--on-page); }
     "Tick purchases, then tap the budget they belong to. New ones from the same shop follow by themselves.": "סמן קניות ואז לחץ על התקציב המתאים. קניות חדשות מאותו בית עסק ייכנסו לשם לבד.",
     "Every purchase is in a budget.": "כל הקניות נמצאות בתקציב.", "{0} purchases": "{0} קניות", "1 purchase is now in {0}.": "קנייה אחת נמצאת עכשיו ב{0}.", "{0} purchases are now in {1}.": "{0} קניות נמצאות עכשיו ב{1}.",
     "Tick a purchase first": "קודם מסמנים קנייה", "Put 1 purchase in": "להכניס קנייה אחת ל:", "Put {0} purchases in": "להכניס {0} קניות ל:",
+    "It stops repeating when you save. Past entries stay.": "זה יפסיק לחזור אחרי השמירה. רישומים קודמים נשארים.",
+    "This might be recurring. Turn it on if it is.": "ייתכן שזה תשלום קבוע. אם כן, הפעל.",
+    "No, this happened once.": "לא, זה קרה פעם אחת.",
     // v24: recurring found in the statement
     "Find recurring in my Excel": "למצוא קבועים באקסל שלי",
     "Add expense myself": "הוספת הוצאה ידנית",
@@ -1422,7 +1470,7 @@ body { background: var(--page); color: var(--on-page); }
       if (["new", "old", "big", "small", "cat", "jar"].includes(hp.sort)) state.histSort = hp.sort;
       state.histMonth = hp.month === true; } catch (e) {}
     if (state.current !== "main" && !state.jars.some(j => j.id === state.current)) state.current = "main";
-    if (!["jar", "recurring", "insights", "report"].includes(state.view)) state.view = "jar";
+    if (!["jar", "budgets", "recurring", "insights", "report"].includes(state.view)) state.view = "jar";
   }
   // One time, after updating to v6: give old entries a category when the name makes it obvious.
   function autoCategorize() {
@@ -1608,14 +1656,15 @@ body { background: var(--page); color: var(--on-page); }
     $("cur-ils").setAttribute("aria-pressed", String(state.currency === "ILS"));
     $("snd-on").setAttribute("aria-pressed", String(state.sound));
     $("snd-off").setAttribute("aria-pressed", String(!state.sound));
-    ["jar", "recurring", "insights", "report"].forEach(v => $("view-" + v).hidden = state.view !== v);
+    ["jar", "budgets", "recurring", "insights", "report"].forEach(v => $("view-" + v).hidden = state.view !== v);
     const jar = curJar();
     $("go-home").hidden = state.view === "jar" && !jar;
-    document.body.dataset.mode = state.view === "jar" && jar && jar.kind === "budget" ? "budget" : "save";
+    document.body.dataset.mode = state.view === "budgets" || (state.view === "jar" && jar && jar.kind === "budget") ? "budget" : "save";
     if (state.view === "jar") renderJar();
     else {
-      const titles = { recurring: ["Tools", "Recurring"], insights: ["Tools", "Insights"], report: ["Tools", "Reports"] };
+      const titles = { budgets: ["Budget", "All budgets"], recurring: ["Tools", "Recurring"], insights: ["Tools", "Insights"], report: ["Tools", "Reports"] };
       $("jar-kind").textContent = tr(titles[state.view][0]); $("jar-title").textContent = tr(titles[state.view][1]);
+      if (state.view === "budgets") renderBudgets();
       if (state.view === "recurring") renderRecurring();
       if (state.view === "insights") renderInsights();
       if (state.view === "report") renderReport();
@@ -1916,7 +1965,7 @@ body { background: var(--page); color: var(--on-page); }
       b.append(h("span", { class: "top-line" }, h("span", { class: "nm" }, it.name, it.reset ? h("span", { class: "tag", text: "↻" }) : null), h("span", { class: "bl num" + (it.bal < 0 ? " neg" : ""), text: right })));
       const w = budget ? Math.min(100, spentPct(it)) : it.goal ? Math.min(100, Math.max(0, it.bal) / it.goal * 100) : 0;
       if (it.goal || budget) b.append(h("span", { class: "mini" }, h("i", { class: budget ? "budget" + (w >= 100 ? " over" : "") : "", style: "width:" + w + "%" })));
-      b.addEventListener("click", () => { goTo(it.id); closeDrawer(); });
+      if (it.id) b.addEventListener("click", () => { goTo(it.id); closeDrawer(); });
       return b;
     };
     const list = $("jar-list"); list.replaceChildren();
@@ -1926,6 +1975,14 @@ body { background: var(--page); color: var(--on-page); }
       const st = jarState(j);
       if (j.kind === "budget") blist.append(mk({ id: j.id, name: j.name, bal: st.left, out: st.out, limit: st.limit, reset: j.reset }, true));
       else list.append(mk({ id: j.id, name: j.name, goal: j.goal, bal: st.bal, reset: j.reset }));
+    }
+    if (blist.childElementCount > 1) {
+      const all = sumBudgets(state.jars.filter(j => j.kind === "budget").map(j => ({ j, st: jarState(j) })));
+      const b = mk({ id: "", name: tr("All budgets"), bal: all.left, out: all.out, limit: all.limit }, true);
+      b.querySelector(".bl").textContent = leftText(all.left);
+      b.setAttribute("aria-current", String(state.view === "budgets"));
+      b.addEventListener("click", () => goView("budgets"));
+      blist.prepend(b);
     }
     $("budget-sec").hidden = !state.jars.some(j => j.kind === "budget");
     const loose = unsorted().length; $("so-menu").hidden = !loose; $("so-cnt").textContent = String(loose);
@@ -1951,6 +2008,68 @@ body { background: var(--page); color: var(--on-page); }
     state.view = v; try { sessionStorage.setItem("savings-jar-view", v); } catch (e) {}
     document.querySelectorAll(".coin").forEach(c => c.remove());
     closeDrawer(); render(); window.scrollTo(0, 0);
+  }
+
+  // ---- all budgets together (v26) ----
+  const leftText = (left) => left < 0 ? t("{0} over", fmt0(-left)) : t("{0} left", fmt0(left));
+  // A purchase can count in two budgets, like a bill in both Recurring and Home. It was only paid once, so it comes off the
+  // spent total and the limit alike, which keeps what's left equal to the budgets added up.
+  function sumBudgets(items) {
+    let limit = 0, out = 0, both = 0; const seen = new Set();
+    for (const { st } of items) {
+      limit += st.limit; out += st.out;
+      for (const e of st.rows) if (e.type === "out") { if (seen.has(e.id)) both += e.amount; else seen.add(e.id); }
+    }
+    return { limit: limit - both, out: out - both, left: limit - out, both };
+  }
+  // The day a budget was made (ids start with the time). Older purchases can be sorted into it, but it had no limit back then.
+  const madeOn = (j) => { const d = new Date(parseInt(j.id.slice(1, 9), 36)); return d.getFullYear() >= 2026 && d.getFullYear() < 2100 ? iso(d) : today(); };
+  // Earlier months of the monthly budgets, newest first, from the month each was made, also when nothing was spent from it.
+  function pastBudgets() {
+    const months = new Map();
+    for (const j of state.jars) if (j.kind === "budget" && j.reset) {
+      const all = j.entries.concat(followed(j)), since = madeOn(j);
+      let p = periodOf(j.reset, today());
+      for (let k = 0; k < 24 && p.start > since; k++) {
+        p = periodOf(j.reset, addDays(p.start, -1));
+        const rows = all.filter(e => e.date >= p.start && e.date < p.next), tt = totals(rows), key = monthKey(p.start);
+        if (!months.has(key)) months.set(key, []);
+        months.get(key).push({ j, p, st: { rows, out: tt.out, limit: j.goal + tt.inc } });
+      }
+    }
+    return [...months].sort((a, b) => b[0].localeCompare(a[0])).map(([key, items]) => ({ key, items, sum: sumBudgets(items) }));
+  }
+  function renderBudgets() {
+    const items = state.jars.filter(j => j.kind === "budget").map(j => ({ j, st: jarState(j) }));
+    if (!items.length) { goTo("main"); return; }
+    const all = sumBudgets(items), pct = spentPct(all);
+    const per = items[0].st.period, same = !!per && items.every(x => x.st.period && x.st.period.next === per.next);
+    $("ab-label").textContent = tr(items.some(x => x.st.period) ? "Left this month" : "Left to spend");
+    $("ab-left").textContent = fmt(all.left, true); $("ab-left").classList.toggle("neg", all.left < 0);
+    $("ab-sub").textContent = t("{0} spent of {1}", fmt(all.out), fmt(all.limit));
+    $("ab-pct").textContent = t("{0}% spent", Math.round(pct));
+    $("ab-bar").firstElementChild.style.width = Math.min(100, pct) + "%";
+    $("ab-bar").classList.toggle("spent", all.left <= 0);
+    const days = same ? budgetPace(items[0].j, items[0].st).daysLeft : 0;
+    $("ab-line").textContent = days && all.left > 0 ? t(days === 1 ? "{0} a day for 1 day" : "{0} a day for {1} days", fmt0(Math.floor(all.left / days)), days) : "";
+    $("ab-reset").textContent = same ? t("Starts again {0}", prettyDate(per.next)) : "";
+    $("ab-list").replaceChildren(...items.map(({ j, st }) => {
+      const p = spentPct(st), over = st.left < 0;
+      return h("li", {}, h("button", { type: "button", class: "catrow", onclick: () => goTo(j.id) },
+        h("span", { class: "l1" }, h("span", { text: j.name }), h("span", { class: "num", text: t("{0} of {1}", fmt0(st.out), fmt0(st.limit)) })),
+        h("span", { class: "meter" }, h("i", { class: p >= 100 ? "over" : "", style: "width:" + Math.min(100, p) + "%" })),
+        h("span", { class: "l2 num" }, h("span", { text: t("{0}% spent", Math.round(p)) + (st.period ? "" : " · " + tr("One-time budget")) }), h("span", { class: over ? "bad" : "", text: leftText(st.left) }))));
+    }));
+    $("ab-both").hidden = !all.both; $("ab-both").textContent = t("{0} was counted in more than one budget. The total counts it once.", fmt0(all.both));
+    const past = pastBudgets(), wrap = $("ab-past"); wrap.replaceChildren();
+    if (!past.length) return;
+    wrap.append(h("div", { class: "ledger-head" }, h("h2", { text: tr("Earlier months") })), h("ul", { class: "rows", style: "margin-top:10px" }, ...past.map(({ key, items: its, sum }) => {
+      const p = its[0].p, one = its.every(x => x.p.start === p.start) && !p.start.endsWith("-01");
+      return h("li", {}, h("div", { class: "row past" }, h("span", { class: "what" },
+        h("span", { text: one ? prettyDate(p.start) + " – " + prettyDate(addDays(p.next, -1)) : monthName(key) }),
+        h("span", { class: "when", text: t("{0}% spent", Math.round(spentPct(sum))) + " · " + t("{0} of {1}", fmt0(sum.out), fmt0(sum.limit)) })),
+        h("span", { class: sum.left < 0 ? "bad-badge" : "ok-badge", text: leftText(sum.left) })));
+    })));
   }
 
   // ---- recurring page ----
@@ -2073,13 +2192,39 @@ body { background: var(--page); color: var(--on-page); }
   // Already on the list, also when it was typed in by hand under another name.
   const recCovers = (r, c) => r.type === "out" && (r.key === c.key || (!!r.shop && r.shop === c.shop && !r.bought && !c.bought && !c.one) ||
     (!r.shop && spread(r.amount, c.amount) <= (recWords(r.note).some(w => recWords(c.shop + " " + c.name).includes(w)) ? 0.5 : 0.005)));
+  function skipPast(r) { for (let k = 0; k < 2000; k++) { const d = occ(r, k); if (d > today()) break; r.last = d; } return r; }
+  const splitOf = (e) => Number(impPart(e, 5)) ? impPart(e, 1) : ""; // the day a purchase in payments was bought
+  const instEnd = (e) => Array.isArray(e.inst) && splitOf(e) ? addMonths(splitOf(e), e.inst[1] - 1, Number(splitOf(e).slice(8))) : "";
+  // The person marked an entry as recurring. Card purchases keep matching their shop on later statements.
+  function recFromEntry(e, jar, freq, shop) {
+    const c = { shop, name: e.note, amount: e.amount, date: e.date, cat: e.cat || (jar && jar.cat) || "", jar: jar ? jar.id : "main", freq };
+    if (e.bud) c.bud = e.bud; if (typeof e.inMain === "boolean") c.inMain = e.inMain;
+    const known = shop && !isSend(shop), bought = splitOf(e);
+    if (known && e.type === "out") for (const k of ["recAsk", "recNo"]) state[k] = state[k].filter(o => !(o.shop === shop && (!o.one || o.amount === e.amount) && (o.bought || "") === bought));
+    delete e.rep;
+    if (known && e.type === "out" && (e.via === "statement" || e.imp)) {
+      if (bought) { c.bought = bought; c.end = instEnd(e); } else if (MIXED_SHOP.test(shop)) c.one = true;
+      c.key = shop + (bought ? "|split|" + bought : c.one ? "|" + e.amount : "");
+      e.recId = makeRec(c).id; return;
+    }
+    const r = skipPast({ id: "r" + newId(), type: e.type, amount: e.amount, note: e.note, cat: c.cat, freq, anchor: e.date, last: "", jar: c.jar });
+    if (c.bud) r.bud = c.bud; if (c.inMain !== undefined) r.inMain = c.inMain;
+    state.recurring.push(r); e.recId = r.id;
+  }
+  function stopFromEntry(r, e) {
+    if (r.shop) { notRecurring(r); return; }
+    state.recurring = state.recurring.filter(x => x.id !== r.id);
+    for (const l of [state.entries].concat(state.jars.map(j => j.entries))) for (const x of l) if (x.recId === r.id) { delete x.recId; if (x !== e) x.rep = true; }
+    const shop = norm(e.note);
+    if (e.type === "out" && shop && !isSend(shop)) state.recNo.push({ key: shop, shop, name: e.note, amount: r.amount, date: e.date, cat: r.cat, jar: r.jar, freq: r.freq });
+  }
   function makeRec(c, batch) {
-    const r = { id: "r" + newId(), type: "out", amount: c.amount, note: c.name, cat: c.cat, freq: "month", anchor: c.date, last: "", jar: state.jars.some(j => j.id === c.jar) ? c.jar : "main", shop: c.shop, key: c.key, seen: c.date };
+    const r = { id: "r" + newId(), type: "out", amount: c.amount, note: c.name, cat: c.cat, freq: c.freq || "month", anchor: c.date, last: "", jar: state.jars.some(j => j.id === c.jar) ? c.jar : "main", shop: c.shop, key: c.key, seen: c.date };
     if (c.one) r.one = true; if (c.bud) r.bud = c.bud; if (typeof c.inMain === "boolean") r.inMain = c.inMain;
     if (c.bought) { r.bought = c.bought; r.end = c.end; }
     if (batch) r.batch = batch;
     // Only future dates get added. A charge that's due but missing comes in with the next file.
-    for (let k = 0; k < 2000; k++) { const d = occ(r, k); if (d > today()) break; r.last = d; }
+    skipPast(r);
     state.recurring.push(r);
     eachRaw(e => { if (!e.recId && recFits(r, e)) { e.recId = r.id; delete e.rep; } });
     return r;
@@ -2119,7 +2264,7 @@ body { background: var(--page); color: var(--on-page); }
   function notRecurring(r) {
     state.recurring = state.recurring.filter(x => x.id !== r.id);
     eachRaw(e => { if (e.recId === r.id) { delete e.recId; } });
-    const c = { key: r.key, shop: r.shop, name: r.note, amount: r.amount, date: r.seen || r.anchor, cat: r.cat, jar: r.jar };
+    const c = { key: r.key, shop: r.shop, name: r.note, amount: r.amount, date: r.seen || r.anchor, cat: r.cat, jar: r.jar, freq: r.freq };
     for (const k of ["one", "bud", "inMain", "bought", "end"]) if (r[k] !== undefined) c[k] = r[k];
     state.recNo.push(c);
   }
@@ -2594,16 +2739,43 @@ body { background: var(--page); color: var(--on-page); }
     $("entry-delete").hidden = !existing;
     $("entry-delete").textContent = tr("Delete this entry");
     const rec = existing && existing.recId ? state.recurring.find(r => r.id === existing.recId) : null;
-    $("repeat-field").hidden = !!rec;
+    $("repeat-field").hidden = !!existing; $("er-card").hidden = !existing;
+    entryRec = rec || null; erFreq = rec ? rec.freq : "month"; $("er-on").checked = !!rec;
     $("entry-bud").replaceChildren(h("option", { value: "", text: tr("Automatic, by category") }),
       ...state.jars.filter(j => j.kind === "budget").map(j => h("option", { value: j.id, text: j.name })));
     const put = existing && budgetById(existing.bud); $("entry-bud").value = put ? put.id : "";
     setFreq(freq || "");
     setType(t);
-    if (rec) { const hint = $("entry-hint"); hint.hidden = false; hint.textContent = window.__t("This repeats ({0}). Change or stop it under Recurring.", he() ? freqText(rec) : freqText(rec).toLowerCase()); }
-    openSheet("entry-sheet");
+    if (existing) erShow();
+    openSheet("entry-sheet"); $("entry-sheet").scrollTop = 0;
     if (!existing) setTimeout(() => $("amount").focus(), 60);
   }
+  // Recurring switch on an entry that's already logged (v25). Nothing changes until it's saved.
+  let entryRec = null, erFreq = "month";
+  function erShow() {
+    const on = $("er-on").checked, r = entryRec, e = editingEntry, date = $("date").value || e.date;
+    $("er-freq").hidden = !on || !!(e.inst || (r && r.end));
+    document.querySelectorAll("[data-er]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.er === erFreq)));
+    let text;
+    if (!on) {
+      const shop = norm(e.shop || e.note), asked = !r && shop && state.recAsk.some(c => c.shop === shop && (!c.one || c.amount === e.amount));
+      text = window.__t(r ? "It stops repeating when you save. Past entries stay." : asked ? "This might be recurring. Turn it on if it is." : "No, this happened once.");
+    } else {
+      const same = r && r.freq === erFreq, x = same ? r : skipPast({ freq: erFreq, anchor: date, last: "", end: instEnd(e) }), next = nextOcc(x);
+      text = freqText(x) + " · " + (!next ? window.__t("finished") : x.paused ? window.__t("paused") : window.__t("next {0}", prettyDate(next)));
+    }
+    $("er-help").textContent = text;
+  }
+  $("er-on").addEventListener("change", erShow);
+  $("date").addEventListener("change", () => { if (editingEntry) erShow(); });
+  document.querySelectorAll("[data-er]").forEach(b => b.addEventListener("click", () => { erFreq = b.dataset.er; erShow(); }));
+  function erSave(e, jar, wasShop) {
+    const on = $("er-on").checked, r = entryRec;
+    if (on && !r) recFromEntry(e, jar, erFreq, wasShop);
+    else if (!on && r) stopFromEntry(r, e);
+    else if (on && r.freq !== erFreq) { r.freq = erFreq; r.anchor = e.date; r.last = ""; skipPast(r); }
+  }
+
   $("note").addEventListener("input", () => { if (!catTouched && !editingEntry) { const jar = entryJar; const g = guessCat($("note").value, entryType); if (g || !(jar && jar.cat)) { entryCat = g || (entryType === "out" && jar && jar.cat ? jar.cat : ""); renderCats(); } } });
   document.querySelectorAll("[data-freq]").forEach(b => b.addEventListener("click", () => setFreq(b.dataset.freq)));
 
@@ -2631,10 +2803,11 @@ body { background: var(--page); color: var(--on-page); }
     const cat = $("cat-field").hidden ? "" : entryCat;
     const inMain = $("inmain-card").hidden ? undefined : $("entry-inmain").checked;
     if (editingEntry) {
-      const f = findEntry(editingEntry.id);
+      const f = findEntry(editingEntry.id), wasShop = f ? norm(f.list[f.i].shop || f.list[f.i].note) : "";
       if (f) Object.assign(f.list[f.i], { amount: c, note, date, cat }, inMain === undefined ? {} : { inMain });
       if (f && !$("bud-field").hidden && $("entry-bud").value !== (f.list[f.i].bud || "")) putIn(f.list[f.i], $("entry-bud").value);
       if (f && date >= state.start.date) delete f.list[f.i].early; // moved to after the starting balance, so it counts again
+      if (f) erSave(f.list[f.i], f.jar || null, wasShop);
       saveLocal(); closeSheets(); render(); return;
     }
     const type = entryType, jar = curJar(), bud = $("bud-field").hidden ? "" : $("entry-bud").value;
