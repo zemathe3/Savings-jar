@@ -400,6 +400,16 @@ li.off .st-cat { display: none; }
 .so-bar .chips { max-height: 30vh; overflow-y: auto; }
 .so-bar .chip { min-height: 44px; padding: 8px 14px; font-size: 0.95rem; }
 .so-bar .chip:disabled { opacity: 0.45; }
+/* ---- v24: recurring found in the statement ---- */
+.rq { display: flex; flex-direction: column; gap: 10px; }
+.rq h3 { margin: 0; font-size: 1.05rem; }
+.rq li, #rn-list li { display: flex; flex-direction: column; }
+.rq .row, #rn-list .row { cursor: default; }
+.rq .yn { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 0 16px 14px; }
+.yn .pill { min-height: 44px; }
+.yn .pill.yes { background: var(--accent); border-color: var(--accent); color: #fff; }
+.rq-add { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+#rn-list .pill { min-height: 44px; flex: 0 0 auto; }
 .sg-row { display: flex; align-items: center; gap: 8px; padding-inline-end: 14px; }
 .sg-row .row { flex: 1; min-width: 0; cursor: pointer; }
 .sg-row input[type="checkbox"] { width: 22px; height: 22px; flex: 0 0 auto; accent-color: var(--warn); margin: 0; }
@@ -601,6 +611,7 @@ body { background: var(--page); color: var(--on-page); }
   </button>
 
   <button type="button" class="pill imp-btn" id="so-open" hidden></button>
+  <button type="button" class="pill imp-btn" id="rq-open" hidden></button>
 
   <section class="ledger">
     <div class="ledger-head"><h2 id="hist-title">History</h2><span class="label num" id="count"></span></div>
@@ -615,10 +626,18 @@ body { background: var(--page); color: var(--on-page); }
   <div class="page" id="view-recurring" hidden>
     <h2 class="ttl">Recurring</h2>
     <div class="stats" id="rec-stats"></div>
+    <section class="rq" id="rq-box" hidden>
+      <h3 id="rq-title"></h3>
+      <ul class="rows" id="rq-list"></ul>
+    </section>
     <div id="rec-list"></div>
-    <button type="button" class="primary out" id="rec-add">Add a recurring expense</button>
-    <button type="button" class="pill" id="rec-add-in" style="align-self:center">Add recurring income</button>
-    <p class="hint">Recurring items add themselves on their date each time you open the app. Mark any expense as recurring when you add it, or edit an old one.</p>
+    <button type="button" class="primary in" id="rec-scan">Find recurring in my Excel</button>
+    <div class="rq-add">
+      <button type="button" class="pill" id="rec-add">Add expense myself</button>
+      <button type="button" class="pill" id="rec-add-in">Add income</button>
+    </div>
+    <p class="hint">Recurring items add themselves on their date. When your next Excel comes in, the real charge replaces that estimate. Tap any item to change it.</p>
+    <details class="ap-help" id="rn-box" hidden><summary id="rn-sum"></summary><ul class="rows" id="rn-list"></ul></details>
   </div>
 
   <!-- ===== insights ===== -->
@@ -996,7 +1015,7 @@ body { background: var(--page); color: var(--on-page); }
   <ul class="rows" id="st-list" hidden></ul>
   <details class="ap-help" id="st-have" hidden><summary id="st-have-sum"></summary><ul class="rows" id="st-have-list"></ul></details>
   <details class="ap-help" id="st-old" hidden><summary id="st-old-sum"></summary><p class="hint">You already had these when you entered your balance, so they stay off unless you tick them.</p><ul class="rows" id="st-old-list"></ul></details>
-  <details class="ap-help" id="st-gone" hidden><summary id="st-gone-sum"></summary><p class="hint">These were waiting for approval last time and this file doesn't have them. The shop may have cancelled them or charged a different amount. Tick the ones to remove.</p><ul class="rows" id="st-gone-list"></ul></details>
+  <details class="ap-help" id="st-gone" hidden><summary id="st-gone-sum"></summary><p class="hint">These were waiting for approval, or added as a recurring estimate, and this file doesn't have them. The charge may have been cancelled or changed. Tick the ones to remove.</p><ul class="rows" id="st-gone-list"></ul></details>
   <div class="field" id="st-jar-field" hidden>
     <label for="st-jar">Add them to</label>
     <select id="st-jar"></select>
@@ -1018,8 +1037,8 @@ body { background: var(--page); color: var(--on-page); }
 <script>
 (function () {
   const LS = "savings-jar-v1";
-  const APP_VERSION = "23";
-  const state = { start: { amount: 0, at: 0, date: "" }, freshAsked: false, entries: [], jars: [], recurring: [], limits: {}, currency: "ILS", lang: "en", sound: true, current: "main", view: "jar", openRow: null, showAll: false, histShow: "all", histSort: "new", histMonth: false, histOpen: false, repMonth: "", repOpen: null };
+  const APP_VERSION = "24";
+  const state = { start: { amount: 0, at: 0, date: "" }, freshAsked: false, entries: [], jars: [], recurring: [], recAsk: [], recNo: [], limits: {}, currency: "ILS", lang: "en", sound: true, current: "main", view: "jar", openRow: null, showAll: false, histShow: "all", histSort: "new", histMonth: false, histOpen: false, repMonth: "", repOpen: null };
   const SYM = { USD: "$", ILS: "₪" };
   const MAX = 100000000000;
 
@@ -1238,7 +1257,7 @@ body { background: var(--page); color: var(--on-page); }
     "You left this out or deleted it before.": "השמטת או מחקת את זה בעבר.", "waiting for approval": "ממתין לקליטה", "payment {0} of {1}": "תשלום {0} מתוך {1}", "refund": "זיכוי",
     "No shop name yet": "עוד אין שם בית עסק", "Pick a category": "בחירת קטגוריה",
     "Waiting purchases not in this file ({0})": "קניות ממתינות שלא בקובץ הזה ({0})",
-    "These were waiting for approval last time and this file doesn't have them. The shop may have cancelled them or charged a different amount. Tick the ones to remove.": "הקניות האלה חיכו לקליטה בפעם הקודמת והן לא בקובץ הזה. ייתכן שבית העסק ביטל אותן או חייב סכום אחר. סמן את מה שצריך להסיר.",
+    "These were waiting for approval, or added as a recurring estimate, and this file doesn't have them. The charge may have been cancelled or changed. Tick the ones to remove.": "הקניות האלה חיכו לקליטה, או נוספו כהערכה של תשלום קבוע, והן לא בקובץ הזה. ייתכן שהחיוב בוטל או השתנה. סמן את מה שצריך להסיר.",
     "You also have {0} for {1} on {2}. If that's your card bill, delete it, or these purchases will count twice.": "יש לך גם {0} על סך {1} ב־{2}. אם זה חיוב כרטיס האשראי, מחק אותו, אחרת הקניות האלה ייספרו פעמיים.",
     
     "Add {0} from the statement": "הוספת {0} מהפירוט", "Done": "סיום", "Update the app": "עדכון האפליקציה",
@@ -1292,6 +1311,25 @@ body { background: var(--page); color: var(--on-page); }
     "Tick purchases, then tap the budget they belong to. New ones from the same shop follow by themselves.": "סמן קניות ואז לחץ על התקציב המתאים. קניות חדשות מאותו בית עסק ייכנסו לשם לבד.",
     "Every purchase is in a budget.": "כל הקניות נמצאות בתקציב.", "{0} purchases": "{0} קניות", "1 purchase is now in {0}.": "קנייה אחת נמצאת עכשיו ב{0}.", "{0} purchases are now in {1}.": "{0} קניות נמצאות עכשיו ב{1}.",
     "Tick a purchase first": "קודם מסמנים קנייה", "Put 1 purchase in": "להכניס קנייה אחת ל:", "Put {0} purchases in": "להכניס {0} קניות ל:",
+    // v24: recurring found in the statement
+    "Find recurring in my Excel": "למצוא קבועים באקסל שלי",
+    "Add expense myself": "הוספת הוצאה ידנית",
+    "Recurring items add themselves on their date. When your next Excel comes in, the real charge replaces that estimate. Tap any item to change it.": "תשלומים קבועים נרשמים לבד בתאריך שלהם. כשתעלה את האקסל הבא, החיוב האמיתי יחליף את ההערכה. לחץ על פריט כדי לשנות אותו.",
+    "Nothing here yet. Choose your Max Excel file and the app finds what repeats, like phone, insurance and subscriptions.": "עוד אין כאן כלום. בחר את קובץ האקסל ממקס והאפליקציה תמצא מה חוזר, כמו טלפון, ביטוח ומנויים.",
+    "finished": "הסתיים",
+    "ends {0}": "מסתיים {0}",
+    "Found in your purchases, last charged {0}.": "נמצא בקניות שלך, חויב לאחרונה {0}.",
+    "Not recurring": "לא קבוע",
+    "Not recurring ({0})": "לא קבועים ({0})",
+    "Yes, recurring": "כן, קבוע",     "Is this recurring?": "זה תשלום קבוע?",
+    "Are these recurring?": "אלה תשלומים קבועים?",
+    "Is this recurring? 1 to check": "זה תשלום קבוע? אחד לבדיקה",
+    "Are these recurring? {0} to check": "תשלומים קבועים? {0} לבדיקה",
+    "Payment {0} of {1}, ends {2}": "תשלום {0} מתוך {1}, מסתיים {2}",
+    "Charged automatically, but the amount may change": "חיוב אוטומטי, אבל הסכום עשוי להשתנות",
+    "Charged {0} months in a row": "חויב {0} חודשים ברצף",
+    "Looks like a subscription or a bill": "נראה כמו מנוי או חשבון",
+    "Recurring found: {0}.": "נמצאו קבועים: {0}.",
     // v12: Apple Pay inbox
     "Inbox link (for automatic import)": "קישור התיבה (לייבוא אוטומטי)", "Connect": "חיבור", "Check again": "לבדוק שוב", "Skip these": "לדלג עליהן",
     "Check Apple Pay now": "בדיקת Apple Pay עכשיו", "{0} Apple Pay purchases to check": "{0} קניות Apple Pay לבדיקה",
@@ -1373,6 +1411,8 @@ body { background: var(--page); color: var(--on-page); }
           if (e.type === "out" && typeof e.inMain !== "boolean") e.inMain = j.fromMain;
         if (Array.isArray(d.recurring)) state.recurring = d.recurring.filter(r => r && r.id && r.amount > 0 && /^\d{4}-\d\d-\d\d$/.test(r.anchor || ""));
         if (d.limits && typeof d.limits === "object") state.limits = d.limits;
+        const cands = (l) => Array.isArray(l) ? l.filter(c => c && c.key && c.shop && c.amount > 0 && /^\d{4}-\d\d-\d\d$/.test(c.date || "")) : [];
+        state.recAsk = cands(d.recAsk); state.recNo = cands(d.recNo);
         state.autoCat = !!d.autoCat;
       }
     } catch (e) {}
@@ -1395,7 +1435,7 @@ body { background: var(--page); color: var(--on-page); }
   let mvLast = null; // the last budget move, undoable until anything else changes
   function saveLocal() {
     mvLast = null;
-    try { localStorage.setItem(LS, JSON.stringify({ autoCat: !!state.autoCat, start: state.start, freshAsked: state.freshAsked, budAsked: !!state.budAsked, lang: state.lang, currency: state.currency, sound: state.sound, entries: state.entries, jars: state.jars, recurring: state.recurring, limits: state.limits })); } catch (e) {}
+    try { localStorage.setItem(LS, JSON.stringify({ autoCat: !!state.autoCat, start: state.start, freshAsked: state.freshAsked, budAsked: !!state.budAsked, lang: state.lang, currency: state.currency, sound: state.sound, entries: state.entries, jars: state.jars, recurring: state.recurring, recAsk: state.recAsk, recNo: state.recNo, limits: state.limits })); } catch (e) {}
   }
 
   // ---- periods (monthly reset) ----
@@ -1530,7 +1570,7 @@ body { background: var(--page); color: var(--on-page); }
     return addMonths(r.anchor, k, Number(r.anchor.slice(8)));
   }
   function nextOcc(r) {
-    for (let k = 0; k < 2000; k++) { const d = occ(r, k); if (!r.last || d > r.last) return d; }
+    for (let k = 0; k < 2000; k++) { const d = occ(r, k); if (r.end && d > r.end) return ""; if (!r.last || d > r.last) return d; }
     return "";
   }
   function postRecurring() {
@@ -1539,12 +1579,13 @@ body { background: var(--page); color: var(--on-page); }
       if (r.paused) continue;
       let guard = 0;
       while (guard++ < 400) {
-        const d = nextOcc(r); if (!d || d > t) break;
+        const d = nextOcc(r); if (!d && r.end) { r.paused = true; changed = true; } if (!d || d > t) break;
         const e = { id: newId(), type: r.type, amount: r.amount, note: r.note, cat: r.cat, date: d, at: Date.now(), recId: r.id };
         const jar = r.jar && r.jar !== "main" ? state.jars.find(j => j.id === r.jar) : null;
         if (r.jar && r.jar !== "main" && !jar) { r.paused = true; break; }
         if (jar && typeof r.inMain === "boolean") e.inMain = r.inMain;
         if (r.bud) e.bud = r.bud;
+        if (r.shop) { e.shop = r.shop; e.pend = true; } // an estimate until the statement shows the real charge
         addEntry(e, jar);
         r.last = d; changed = true;
       }
@@ -1611,6 +1652,9 @@ body { background: var(--page); color: var(--on-page); }
     const loose = !jar || catchesRest(jar) ? unsorted().length : 0; // with an "Everything else" budget, sorting lives there
     $("so-open").hidden = !loose || (!jar && (!state.jars.some(j => j.kind === "budget") || state.jars.some(catchesRest)));
     $("so-open").textContent = loose === 1 ? tr("1 purchase isn't in a budget") : t("{0} purchases aren't in a budget", loose);
+    const asks = state.recAsk.length;
+    $("rq-open").hidden = !!jar || !asks;
+    $("rq-open").textContent = asks === 1 ? tr("Is this recurring? 1 to check") : t("Are these recurring? {0} to check", asks);
     $("jar-tools").hidden = !jar;
     $("mv-open").hidden = !isBudget || state.jars.filter(j => j.kind === "budget").length < 2;
     $("mv-done").hidden = !(mvLast && jar && mvLast.to === jar.id);
@@ -1918,13 +1962,15 @@ body { background: var(--page); color: var(--on-page); }
     $("rec-stats").replaceChildren(
       h("div", { class: "stat" }, h("span", { text: tr("Going out each month") }), h("b", { class: "num neg", text: fmt0(outM) }), h("span", { text: t("{0} a year", fmt0(outM * 12)) })),
       h("div", { class: "stat" }, h("span", { text: tr("Coming in each month") }), h("b", { class: "num", text: fmt0(inM) }), h("span", { text: inM ? t("Left after repeats: {0}", fmt0(inM - outM)) : tr("Add your salary to see what's left") })));
+    renderAsk();
     const wrap = $("rec-list"); wrap.replaceChildren();
-    if (!recs.length) { wrap.append(h("div", { class: "empty", text: tr("No recurring items yet. Add rent, phone, gym, subscriptions and your salary once, and they'll log themselves every month.") })); return; }
+    if (!recs.length) { if (!state.recAsk.length) wrap.append(h("div", { class: "empty", text: tr("Nothing here yet. Choose your Max Excel file and the app finds what repeats, like phone, insurance and subscriptions.") })); return; }
     const ul = h("ul", { class: "rows" });
     for (const r of recs) {
       const c = CAT[r.cat]; const isOut = r.type === "out";
       const jar = r.jar && r.jar !== "main" ? state.jars.find(j => j.id === r.jar) : null;
-      const sub = [freqText(r)]; if (r.paused) sub.push(tr("paused")); else sub.push(t("next {0}", prettyDate(nextOcc(r))));
+      const sub = [freqText(r)]; const next = nextOcc(r); if (r.end && !next) sub.push(tr("finished")); else if (r.paused) sub.push(tr("paused")); else sub.push(t("next {0}", prettyDate(next)));
+      if (r.end && next) sub.push(t("ends {0}", prettyDate(r.end)));
       if (jar) sub.push(jar.name);
       ul.append(h("li", {}, h("button", { type: "button", class: "row", style: r.paused ? "opacity:.55" : "", onclick: () => openRec(r) },
         h("span", { class: "dot " + (isOut ? "out" : "in"), text: c ? c.ic : "↻" }),
@@ -1948,14 +1994,16 @@ body { background: var(--page); color: var(--on-page); }
     $("rec-note").value = r.note || "";
     fillCatSelect($("rec-cat"), r.type, r.cat, true);
     $("rec-active").checked = !r.paused;
-    $("rec-info").textContent = freqText(r) + ". " + (r.paused ? t("Started {0}.", prettyDate(r.anchor)) : t("Started {0}, next on {1}.", prettyDate(r.anchor), prettyDate(nextOcc(r))));
+    $("rec-info").textContent = freqText(r) + ". " + (r.shop ? t("Found in your purchases, last charged {0}.", prettyDate(r.seen || r.anchor)) + " " : "") + (r.paused || !nextOcc(r) ? t("Started {0}.", prettyDate(r.anchor)) : t("Started {0}, next on {1}.", prettyDate(r.anchor), prettyDate(nextOcc(r))));
     $("rec-err").textContent = "";
+    $("rec-delete").textContent = tr(r.shop ? "Not recurring" : "Stop repeating");
     openSheet("rec-sheet");
   }
   $("rec-sheet").addEventListener("submit", (ev) => {
     ev.preventDefault(); const r = editingRec; if (!r) return;
     const c = parseMoney($("rec-amount").value);
     if (!(c > 0) || c > MAX) { $("rec-err").textContent = t("Enter an amount above {0}0.", SYM[state.currency]); return; }
+    if (c !== r.amount) r.mine = true; // typed by hand, so later statements don't change it
     r.amount = c; r.note = $("rec-note").value.trim().slice(0, 60); r.cat = $("rec-cat").value;
     const wasPaused = !!r.paused; r.paused = !$("rec-active").checked;
     if (wasPaused && !r.paused) { let d = r.last || ""; for (let k = 0; k < 2000; k++) { const o = occ(r, k); if (o > today()) break; d = o; } r.last = d; } // resume without back-filling missed dates
@@ -1963,6 +2011,7 @@ body { background: var(--page); color: var(--on-page); }
   });
   $("rec-delete").addEventListener("click", () => {
     if (!editingRec) return; const id = editingRec.id;
+    if (editingRec.shop) { notRecurring(editingRec); editingRec = null; saveLocal(); closeSheets(); render(); return; }
     state.recurring = state.recurring.filter(r => r.id !== id);
     const was = (e) => { if (e.recId === id) { delete e.recId; e.rep = true; } }; // still counts as recurring spending
     state.entries.forEach(was);
@@ -1971,6 +2020,133 @@ body { background: var(--page); color: var(--on-page); }
   });
   $("rec-add").addEventListener("click", () => { goTo("main"); openEntry("out", null, "month"); });
   $("rec-add-in").addEventListener("click", () => { goTo("main"); openEntry("in", null, "month"); });
+
+  // ---- finding recurring expenses in the purchases (v24) ----
+  // Runs on the phone. Signs it goes by: the card company's own "standing order" mark, a known subscription, and the same
+  // shop charging about once a month. Clear ones are added; the rest are asked about once, and the answer is remembered.
+  const SURE_SHOP = /netflix|spotify|disney ?(\+|plus)|\bhbo\b|youtube ?premium|chatgpt|openai.*subscr|claude\.ai|icloud|google (one|storage)|midjourney|הוראו?ת קבע/i;
+  const MAYBE_SHOP = /apple\.com|itunes|google|microsoft|adobe|canva|openai|anthropic|notion|dropbox|github|linkedin|patreon|סלקום|פרטנר|פלאפון|הוט מובייל|גולן טלקום|בזק|cellcom|partner|bezeq|ביטוח|insurance|חדר כושר|הולמס|\bgym\b|fitness|חברת (ה)?חשמל|ארנונה|שכירות|\brent\b|ועד בית/i;
+  const USAGE_SHOP = /פנגו|סלופארק|pango|cello?park|כביש 6|דרך ארץ|מנהרות|רב.?קו|מוביט|gett|דלק|סונול|(^|\s)פז(\s|$)|wolt|וולט|10bis|תן ביס/i;
+  const NOT_SHOP = /ביטוחי? ?(נסיעות|חו["״]?ל)|travel insurance/i;
+  const NICE = [[/chatgpt|openai/i, "ChatGPT"], [/apple\.com|itunes/i, "Apple"], [/netflix/i, "Netflix"], [/spotify/i, "Spotify"], [/claude|anthropic/i, "Claude"]];
+  const MIXED_SHOP = /apple\.com|itunes|google|paypal/i; // one name, many different things
+  const impPart = (e, i) => String(e.imp || "").split("|")[i] || "";
+  const spread = (a, b) => Math.abs(a - b) / Math.max(a, b);
+  function recItem(e, cat, home) {
+    const inst = Array.isArray(e.inst) ? e.inst : null;
+    return { e, shop: norm(e.shop || e.note), name: e.note, amount: e.amount, date: e.date, cat, home, so: !!e.so, inst, bought: inst || Number(impPart(e, 5)) ? impPart(e, 1) : "", card: e.via === "statement" || !!e.imp, recId: e.recId, rep: e.rep };
+  }
+  function recGroups(extra) {
+    const items = [], by = new Map(), back = new Set();
+    eachExpense((e, cat, home) => items.push(recItem(e, cat, home)));
+    for (const r of extra) items.push(recItem({ note: r.merchant, amount: r.amount, date: r.date, imp: r.key, inst: r.inst, so: r.so, via: "statement" }, r.cat, null));
+    for (const e of state.entries) if (e.type === "in" && e.via === "statement") back.add(norm(e.note) + "|" + e.amount);
+    for (const it of items) {
+      if (!it.shop || isSend(it.shop) || NOT_SHOP.test(it.shop) || it.rep || back.has(it.shop + "|" + it.amount)) continue;
+      const k = it.bought ? it.shop + "|split|" + it.bought : it.shop;
+      if (!by.has(k)) by.set(k, []); by.get(k).push(it);
+    }
+    const out = [], close = (l) => l.some((x, i) => i && daysBetween(l[i - 1].date, x.date) < 20);
+    for (const [key, l] of by) {
+      l.sort((a, b) => a.date.localeCompare(b.date));
+      if (l[0].bought || !close(l)) { out.push({ key, l }); continue; }
+      // Several charges a month: only worth splitting by price where repeats are likely, like two phone lines or two apps.
+      if (USAGE_SHOP.test(key) || !(l.some(x => x.so) || SURE_SHOP.test(key) || MAYBE_SHOP.test(key))) continue;
+      const amt = new Map(); l.forEach(x => { if (!amt.has(x.amount)) amt.set(x.amount, []); amt.get(x.amount).push(x); });
+      for (const [a, m] of amt) if (!close(m)) out.push({ key: key + "|" + a, l: m, one: true });
+    }
+    return out;
+  }
+  // "sure", "ask" or "" for one shop's charges, oldest first.
+  function recVerdict(g, ref) {
+    const { l } = g, last = l[l.length - 1], shop = last.shop, n = l.length;
+    if (last.bought) return last.inst && last.inst[0] < last.inst[1] ? "ask" : "";
+    if (daysBetween(last.date, ref) > 40 || daysBetween(last.date, today()) > 100) return ""; // it stopped
+    const gaps = l.slice(1).map((x, i) => daysBetween(l[i].date, x.date)), monthly = gaps.every(d => d >= 24 && d <= 38);
+    if (gaps.length && !monthly && gaps[gaps.length - 1] > 45) return ""; // every two months, or now and then
+    const amts = l.map(x => x.amount), sp = spread(Math.min(...amts), Math.max(...amts)), so = l.some(x => x.so), card = l.some(x => x.card);
+    if (!USAGE_SHOP.test(shop) && card && (so || SURE_SHOP.test(shop) || (n >= 3 && monthly && sp <= 0.1))) return "sure";
+    if (so || SURE_SHOP.test(shop) || MAYBE_SHOP.test(shop)) return "ask";
+    return monthly && ((n >= 3 && sp <= 0.5) || (n === 2 && sp <= 0.1)) ? "ask" : "";
+  }
+  const recWords = (s) => norm(s).split(/[^\p{L}\p{N}]+/u).filter(w => w.length > 3);
+  // Already on the list, also when it was typed in by hand under another name.
+  const recCovers = (r, c) => r.type === "out" && (r.key === c.key || (!!r.shop && r.shop === c.shop && !r.bought && !c.bought && !c.one) ||
+    (!r.shop && spread(r.amount, c.amount) <= (recWords(r.note).some(w => recWords(c.shop + " " + c.name).includes(w)) ? 0.5 : 0.005)));
+  function makeRec(c, batch) {
+    const r = { id: "r" + newId(), type: "out", amount: c.amount, note: c.name, cat: c.cat, freq: "month", anchor: c.date, last: "", jar: state.jars.some(j => j.id === c.jar) ? c.jar : "main", shop: c.shop, key: c.key, seen: c.date };
+    if (c.one) r.one = true; if (c.bud) r.bud = c.bud; if (typeof c.inMain === "boolean") r.inMain = c.inMain;
+    if (c.bought) { r.bought = c.bought; r.end = c.end; }
+    if (batch) r.batch = batch;
+    // Only future dates get added. A charge that's due but missing comes in with the next file.
+    for (let k = 0; k < 2000; k++) { const d = occ(r, k); if (d > today()) break; r.last = d; }
+    state.recurring.push(r);
+    eachRaw(e => { if (!e.recId && recFits(r, e)) { e.recId = r.id; delete e.rep; } });
+    return r;
+  }
+  const eachRaw = (fn) => { for (const l of [state.entries].concat(state.jars.map(j => j.entries))) for (const e of l) if (e.type === "out") fn(e); };
+  const recFits = (r, e) => !!r.shop && norm(e.shop || e.note) === r.shop && (r.bought || "") === (Number(impPart(e, 5)) ? impPart(e, 1) : "") &&
+    (r.one ? e.amount === r.amount : spread(r.amount, e.amount) <= (MIXED_SHOP.test(r.shop) ? 0.1 : 0.5));
+  // A real charge came in: tie it to its recurring item, so the item doesn't add the same month again.
+  function claimRec(e) {
+    if (e.type !== "out") return;
+    const r = e.recId ? state.recurring.find(x => x.id === e.recId) :
+      state.recurring.filter(x => recFits(x, e)).sort((a, b) => Math.abs(a.amount - e.amount) - Math.abs(b.amount - e.amount))[0];
+    if (!r || !r.shop) return;
+    e.recId = r.id;
+    if (e.date > (r.seen || "")) { r.seen = e.date; if (!r.mine) r.amount = e.amount; }
+    const next = nextOcc(r); if (next && Math.abs(daysBetween(next, e.date)) <= 7) r.last = next;
+  }
+  function findRecurring(extra, batch) {
+    let ref = ""; const groups = recGroups(extra || []), ask = [], fresh = []; groups.forEach(g => g.l.forEach(x => { if (x.card && x.date > ref) ref = x.date; }));
+    if (!ref) ref = today();
+    for (const g of groups) {
+      const v = recVerdict(g, ref); if (!v) continue;
+      const x = g.l[g.l.length - 1], nice = NICE.find(([re]) => re.test(x.shop));
+      const c = { key: g.key, shop: x.shop, name: nice ? nice[1] : x.name, amount: x.amount, date: x.date, cat: x.cat || guessCat(x.name, "out"), jar: x.home ? x.home.id : "main" };
+      if (g.one) c.one = true; if (x.e.bud) c.bud = x.e.bud; if (typeof x.e.inMain === "boolean") c.inMain = x.e.inMain;
+      if (x.bought) { const day = Number(x.bought.slice(8)); c.bought = x.bought; c.date = addMonths(x.bought, x.inst[0] - 1, day); c.end = addMonths(x.bought, x.inst[1] - 1, day); c.pay = x.inst; }
+      c.why = x.bought ? "split" : USAGE_SHOP.test(x.shop) ? "usage" : g.l.length > 1 ? "twice" : "name"; c.n = g.l.length;
+      if (state.recNo.some(o => o.key === c.key || (o.shop === c.shop && !o.one && !o.bought && !c.bought)) || state.recurring.some(r => recCovers(r, c)) || g.l.some(i => i.recId && state.recurring.some(r => r.id === i.recId))) continue;
+      if (v === "sure") { makeRec(c, batch); fresh.push(c); } else ask.push(c);
+    }
+    // Keep earlier questions about lines that were read from a file but not added to the app.
+    const keys = new Set(ask.map(c => c.key));
+    for (const c of state.recAsk) if (!keys.has(c.key) && !state.recNo.some(o => o.key === c.key) && !state.recurring.some(r => recCovers(r, c)) && daysBetween(c.date, today()) <= 100) ask.push(c);
+    state.recAsk = ask; saveLocal();
+    return fresh.length;
+  }
+  function notRecurring(r) {
+    state.recurring = state.recurring.filter(x => x.id !== r.id);
+    eachRaw(e => { if (e.recId === r.id) { delete e.recId; } });
+    const c = { key: r.key, shop: r.shop, name: r.note, amount: r.amount, date: r.seen || r.anchor, cat: r.cat, jar: r.jar };
+    for (const k of ["one", "bud", "inMain", "bought", "end"]) if (r[k] !== undefined) c[k] = r[k];
+    state.recNo.push(c);
+  }
+  function answerRec(c, yes) {
+    state.recAsk = state.recAsk.filter(x => x.key !== c.key); state.recNo = state.recNo.filter(x => x.key !== c.key);
+    if (yes) makeRec(c); else state.recNo.push(c);
+    saveLocal(); render();
+  }
+  const askWhy = (c) => c.why === "split" ? t("Payment {0} of {1}, ends {2}", c.pay[0], c.pay[1], prettyDate(c.end)) : c.why === "usage" ? tr("Charged automatically, but the amount may change") :
+    c.why === "twice" ? t("Charged {0} months in a row", c.n) : tr("Looks like a subscription or a bill");
+  function askRow(c) {
+    const cat = CAT[c.cat];
+    return h("div", { class: "row" }, h("span", { class: "dot out", text: cat ? cat.ic : "↻" }),
+      h("span", { class: "what" }, h("span", { text: c.name }), h("span", { class: "when", text: prettyDate(c.date) + (c.why ? " · " + askWhy(c) : "") })),
+      h("span", { class: "amt num out", text: "−" + fmt(c.amount) }));
+  }
+  function renderAsk() {
+    const ask = state.recAsk, no = state.recNo;
+    $("rq-box").hidden = !ask.length; $("rq-title").textContent = tr(ask.length === 1 ? "Is this recurring?" : "Are these recurring?");
+    $("rq-list").replaceChildren(...ask.map(c => h("li", {}, askRow(c), h("div", { class: "yn" },
+      h("button", { type: "button", class: "pill yes", text: tr("Yes, recurring"), "aria-label": tr("Recurring") + ": " + c.name, onclick: () => answerRec(c, true) }),
+      h("button", { type: "button", class: "pill", text: tr("Not recurring"), "aria-label": tr("Not recurring") + ": " + c.name, onclick: () => answerRec(c, false) })))));
+    $("rn-box").hidden = !no.length; $("rn-sum").textContent = t("Not recurring ({0})", no.length);
+    $("rn-list").replaceChildren(...no.map(c => { const row = askRow({ ...c, why: "" }); row.append(h("button", { type: "button", class: "pill", text: tr("Recurring"), "aria-label": tr("Recurring") + ": " + c.name, onclick: () => answerRec(c, true) })); return h("li", {}, row); }));
+  }
+  $("rec-scan").addEventListener("click", () => $("st-open").click());
+  $("rq-open").addEventListener("click", () => goView("recurring"));
 
   // ---- report page ----
   function monthData(key) {
@@ -2199,7 +2375,7 @@ body { background: var(--page); color: var(--on-page); }
     const act = state.recurring.filter(r => !r.paused && (!r.jar || r.jar === "main"));
     if (act.length) {
       let bal = mainBal(), low = bal, lowDay = T, firstIn = null; const ev = [];
-      for (const r of act) { let k = 0, d; while ((d = occ(r, k++)) <= addDays(T, 45)) if (d > T) ev.push({ d, r }); }
+      for (const r of act) { let k = 0, d; while ((d = occ(r, k++)) <= addDays(T, 45) && !(r.end && d > r.end)) if (d > T) ev.push({ d, r }); }
       ev.sort((a, b) => a.d.localeCompare(b.d));
       for (const { d, r } of ev) { bal += r.type === "in" ? r.amount : -r.amount; if (r.type === "in" && !firstIn) firstIn = { d, r }; if (bal < low) { low = bal; lowDay = d; } }
       if (low < 0) add("warn", "🕳️", t("Heads up: you may dip to {0} around {1}", fmt0(low), prettyDate(lowDay)), tr("That's from your recurring items alone, before everyday spending.") + (firstIn ? " " + t("{0} lands {1}.", firstIn.r.note || tr("Income"), prettyDate(firstIn.d)) : "") + " " + tr("Keeping spending light until then avoids card interest."));
@@ -3190,6 +3366,7 @@ openSheet("settings-sheet");
       const i = late.findIndex(e => e.amount === r.amount && Math.abs(daysBetween(e.date, r.date)) <= 1);
       if (i >= 0) { r.match = late.splice(i, 1)[0]; r.state = "have"; r.on = false; }
     }
+    const unused = stRows.filter(r => !r.on && r.type === "out" && r.cur === state.currency && (r.state === "new" || r.state === "old"));
     const pick = stRows.filter(r => r.on), where = $("st-jar").value, now = Date.now(), batch = "b" + newId(), store = stStore();
     // What was already here stays as it is. It only gets tied to its statement line, plus a name or category if it had none.
     for (const r of stRows) if (r.state === "have" && !r.on) {
@@ -3197,6 +3374,9 @@ openSheet("settings-sheet");
       if (!e.note && r.merchant) e.note = r.merchant;
       if (!e.cat && r.cat && r.type === "out") e.cat = r.cat;
       if (r.pend) e.pend = true; else delete e.pend;
+      if (r.so) e.so = true; if (r.inst) e.inst = r.inst;
+      if (e.shop && r.cur === state.currency) e.amount = r.amount; // the estimate becomes the real charge
+      claimRec(e);
     }
     for (const g of stGone) if (g.on) { const f = findEntry(g.e.id); if (f) f.list.splice(f.i, 1); }
     pick.forEach((r, k) => {
@@ -3205,7 +3385,9 @@ openSheet("settings-sheet");
       const e = { id: newId(), type: r.type, amount: r.amount, note: r.merchant, cat: r.cat, date: r.date, at: now + k, via: "statement", imp: r.key, batch };
       if (r.pend) e.pend = true;
       if (stEarly(r, jar)) e.early = true;
+      if (r.so) e.so = true; if (r.inst) e.inst = r.inst;
       addEntry(e, jar);
+      if (r.cur === state.currency) claimRec(e);
       e.fromMain = false;
     });
     try { localStorage.setItem(LS + "-test", JSON.stringify([state.entries, state.jars])); localStorage.removeItem(LS + "-test"); }
@@ -3213,8 +3395,9 @@ openSheet("settings-sheet");
     store.seen.push(...stRows.filter(r => r.on || r.state !== "old").map(r => r.key));
     if (pick.length) store.last = { id: batch, date: today() };
     stSave(store); saveLocal(); closeSheets();
-    if (pick.length && state.current !== where) goTo(where); else render();
-    setStatus(pick.length ? t("Statement added: {0} new.", pick.length) : tr("Everything matches the statement."));
+    const found = findRecurring(unused, batch);
+    if (state.view === "recurring") render(); else if (pick.length && state.current !== where) goTo(where); else render();
+    setStatus((pick.length ? t("Statement added: {0} new.", pick.length) : tr("Everything matches the statement.")) + (found ? " " + t("Recurring found: {0}.", found) : ""));
     stReset();
   });
   $("st-undo").addEventListener("click", () => {
@@ -3225,6 +3408,11 @@ openSheet("settings-sheet");
       if (!e.apId) return false;
       e.via = "applepay"; delete e.imp; delete e.batch; delete e.pend; return true; }; // also came through Apple Pay, so it stays
     if (id) { state.entries = state.entries.filter(keep); state.jars.forEach(j => { j.entries = j.entries.filter(keep); }); }
+    if (id) { // recurring items that came from that upload go with it
+      const gone = new Set(state.recurring.filter(r => r.batch === id).map(r => r.id));
+      state.recurring = state.recurring.filter(r => !gone.has(r.id)); eachRaw(e => { if (gone.has(e.recId)) delete e.recId; });
+      state.recAsk = []; findRecurring();
+    }
     store.seen = store.seen.filter(k => !keys.has(k)); store.last = null;
     stSave(store); saveLocal(); closeSheets(); render(); setStatus(tr("Last upload removed."));
   });
@@ -3280,7 +3468,7 @@ openSheet("settings-sheet");
   function wipeAll(amount, newest) {
     const now = new Date();
     freshGen++;
-    Object.assign(state, { entries: [], jars: [], recurring: [], limits: {}, autoCat: true, freshAsked: true, budAsked: false, start: { amount, at: now.getTime(), date: iso(now) },
+    Object.assign(state, { entries: [], jars: [], recurring: [], recAsk: [], recNo: [], limits: {}, autoCat: true, freshAsked: true, budAsked: false, start: { amount, at: now.getTime(), date: iso(now) },
       current: "main", view: "jar", showAll: false, histOpen: false, histShow: "all", histSort: "new", histMonth: false, repMonth: "", repOpen: null });
     try { [ST_KEY, "savings-jar-hist"].forEach(k => localStorage.removeItem(k)); ["savings-jar-current", "savings-jar-view"].forEach(k => sessionStorage.removeItem(k)); } catch (e) {}
     // Keep the inbox link. Keep only today's pasted lines, which may have no time on them to tell old from new.
@@ -3347,7 +3535,7 @@ openSheet("settings-sheet");
   loadLocal(); autoCategorize();
   // Budgets made before v19 with a category start following it from their current period.
   { const old = state.jars.filter(j => fillOf(j) && !j.autoFrom); old.forEach(j => setFill(j, fillOf(j))); if (old.length) saveLocal(); }
-  postRecurring(); render(); apSync(false);
+  findRecurring(); postRecurring(); render(); apSync(false);
 
   // Pick up new versions: the page can be cached, so ask for a tiny version file that never is.
   async function checkForUpdate() {
